@@ -50,7 +50,7 @@ export const DEFAULT_CONFIG: EventConfig = {
     requirePin: false,
     ballot: "all",
   },
-  cocktail: { name: "", ingredients: "", imageUrl: "", blurb: "" },
+  cocktail: { name: "The Bronze Snake Cocktail", ingredients: "Elderflower Liqueur\nProsecco\nSoda", imageUrl: "", blurb: "Custom made for you." },
   recovery: { blurb: "Water, snacks and a little something for the morning after.", items: "", limitPerGuest: 1 },
   luckydip: { blurb: "", prizes: "" },
   prize: { title: "", description: "", imageUrl: "", foundBy: "", foundAt: "", closed: false },
@@ -59,7 +59,9 @@ export const DEFAULT_CONFIG: EventConfig = {
 
 export async function getConfig(): Promise<EventConfig> {
   const c = await kv().get<Partial<EventConfig>>(K.config);
-  return { ...DEFAULT_CONFIG, ...(c || {}), flags: { ...DEFAULT_CONFIG.flags, ...((c && c.flags) || {}) } };
+  const merged = { ...DEFAULT_CONFIG, ...(c || {}), flags: { ...DEFAULT_CONFIG.flags, ...((c && c.flags) || {}) } };
+  if (!merged.cocktail?.name) merged.cocktail = DEFAULT_CONFIG.cocktail;
+  return merged;
 }
 
 export async function saveConfig(patch: Partial<EventConfig>) {

@@ -15,9 +15,8 @@ export default async function DrinkPage() {
     <main className="shell">
       <Topbar cfg={cfg} right={<Back />} />
       <section className="section dark">
-        <span className="eyebrow">Welcome drink</span>
-        <h1 className="display">{c.name || "The signature"}</h1>
-        {c.blurb && <p style={{ margin: 0, color: "#c9d3bf" }}>{c.blurb}</p>}
+        <span className="eyebrow">{c.blurb || "Welcome drink"}</span>
+        <h1 className="display" style={{ fontSize: 26 }}>{c.name || "The signature"}</h1>
       </section>
       {c.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element
@@ -33,7 +32,7 @@ export default async function DrinkPage() {
               <li key={i}>{s.trim()}</li>
             ))}
         </ul>
-        <p className="muted small" style={{ margin: 0 }}>One each to start. After that, you&apos;re on your own.</p>
+        <p className="muted small" style={{ margin: 0 }}>Grab one at the bar. Cheers.</p>
       </section>
       <Footer cfg={cfg} />
     </main>
