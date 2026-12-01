@@ -113,7 +113,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
   }
 
   if (cfg.stage === "night") {
-    const [ann, clues, photos, votes] = await Promise.all([listAnnouncements(1), getClues(), listPhotos(1000), myVotes(guest.id)]);
+    const [ann, clues, photos, votes, chat] = await Promise.all([listAnnouncements(1), getClues(), listPhotos(1000), myVotes(guest.id), listChat(1000)]);
+    const chatCount = chat.length;
     const released = clues.filter((c) => c.releasedAt).length;
     const awards = await getAwards();
     const voted = Object.values(votes).filter(Boolean).length;
@@ -160,14 +161,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             <section className="section" style={{ borderBottom: 0, gap: 10, paddingTop: 10 }}>
               <Link href="/awards" className="tile dark">
                 <span>
-                  <div className="t">Vote</div>
+                  <div className="t">Cast your votes</div>
                   <div className="s">{f.voting ? `${voted} of ${awards.length} awards done` : "Opens soon"}</div>
                 </span>
                 <Arrow />
               </Link>
               <Link href="/photos" className="tile">
                 <span>
-                  <div className="t">Party photos</div>
+                  <div className="t">Add your photos</div>
                   <div className="s">{f.photos ? `${photos.length} shots so far · add yours` : "Opens soon"}</div>
                 </span>
                 <Arrow />
@@ -182,14 +183,50 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
                 <Arrow />
               </Link>
             </section>
-            <section className="section" style={{ borderBottom: 0, paddingTop: 6 }}>
-              <div className="grid3">
-                {f.chat && <Link href="/chat" className="btn ghost sm" style={{ width: "100%" }}>Chat</Link>}
-                {f.cocktail && <Link href="/drink" className="btn ghost sm" style={{ width: "100%" }}>The drink</Link>}
-                {f.recovery && <Link href="/recovery" className="btn ghost sm" style={{ width: "100%" }}>Recovery kit</Link>}
-                {f.luckydip && <Link href="/luckydip" className="btn ghost sm" style={{ width: "100%" }}>Lucky dip</Link>}
-                <Link href="/announcements" className="btn ghost sm" style={{ width: "100%" }}>Updates</Link>
-              </div>
+            <section className="section" style={{ borderBottom: 0, gap: 10, paddingTop: 0 }}>
+              {f.chat && (
+                <Link href="/chat" className="tile">
+                  <span>
+                    <div className="t">Join the chat</div>
+                    <div className="s">{chatCount > 0 ? `${chatCount} messages · get amongst it` : "Say something first"}</div>
+                  </span>
+                  <Arrow />
+                </Link>
+              )}
+              {f.cocktail && (
+                <Link href="/drink" className="tile dark">
+                  <span>
+                    <div className="t">Grab the drink</div>
+                    <div className="s">{cfg.cocktail.name} · custom made for you</div>
+                  </span>
+                  <Arrow />
+                </Link>
+              )}
+              {f.luckydip && (
+                <Link href="/luckydip" className="tile silver">
+                  <span>
+                    <div className="t">Try your luck</div>
+                    <div className="s">Lucky dip · one go each</div>
+                  </span>
+                  <Arrow />
+                </Link>
+              )}
+              {f.recovery && (
+                <Link href="/recovery" className="tile">
+                  <span>
+                    <div className="t">Claim your recovery kit</div>
+                    <div className="s">For the morning after · grab it on the way out</div>
+                  </span>
+                  <Arrow />
+                </Link>
+              )}
+              <Link href="/announcements" className="tile dark">
+                <span>
+                  <div className="t">Get the updates</div>
+                  <div className="s">{ann[0] ? `Latest ${time(ann[0].at)} · turn on alerts` : "Clues and news land here · turn on alerts"}</div>
+                </span>
+                <Arrow />
+              </Link>
             </section>
           </>
         )}
