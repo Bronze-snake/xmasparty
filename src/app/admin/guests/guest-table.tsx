@@ -66,6 +66,7 @@ export function GuestTable({ guests, op, edit }: { guests: Row[]; op: (fd: FormD
                     ) : (
                       <button name="op" value="checkin" className="btn sm">Check in</button>
                     )}
+                    <button type="button" className="btn ghost sm" onClick={() => setEditing(g.id)}>Edit</button>
                     <button name="op" value="reset-pin" className="btn ghost sm" title="Wipes their PIN so they can choose a new one" onClick={(e) => { if (!confirm(`Reset ${g.name}'s PIN? They'll choose a new one next time they log in.`)) e.preventDefault(); }}>Reset PIN</button>
                     <button name="op" value="delete" className="btn danger ghost sm" onClick={(e) => { if (!confirm(`Remove ${g.name}?`)) e.preventDefault(); }}>✕</button>
                   </form>
