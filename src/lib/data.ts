@@ -104,7 +104,7 @@ export const DEFAULT_QUIZ: QuizItem[] = [
     "answer": "Kate"
   },
   {
-    "clue": "My first-ever job was at Super, I'm a mum of two, and if you're looking for me at the Christmas party, I reckon you'll find me on the dance floor.",
+    "clue": "My first-ever job was at Supre, I'm a mum of two, and if you're looking for me at the Christmas party, I reckon you'll find me on the dance floor.",
     "answer": "Lulu"
   },
   {
