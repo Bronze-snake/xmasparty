@@ -36,7 +36,7 @@ export function VoteForm({ awards, ballot, mine, selfId }: { awards: Award[]; ba
         const isOpen = open === a.id;
         const chosen = nameOf(local[a.id]);
         const s = q.trim().toLowerCase();
-        const list = ballot.filter((b) => b.id !== selfId && (!s || `${b.name} ${b.team}`.toLowerCase().includes(s)));
+        const list = s.length === 0 ? [] : ballot.filter((b) => b.id !== selfId && `${b.name} ${b.team}`.toLowerCase().includes(s));
         return (
           <div key={a.id} className="card" style={{ borderColor: isOpen ? "var(--ink)" : "var(--line)", padding: 0 }}>
             <button
@@ -60,7 +60,7 @@ export function VoteForm({ awards, ballot, mine, selfId }: { awards: Award[]; ba
             </button>
             {isOpen && (
               <div style={{ padding: "0 14px 14px", display: "flex", flexDirection: "column", gap: 8 }}>
-                <input className="input" placeholder="Search a name" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+                <input className="input" placeholder="Start typing a name…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus autoComplete="off" />
                 <div style={{ maxHeight: 260, overflowY: "auto", display: "flex", flexDirection: "column" }}>
                   {list.map((b) => (
                     <button
@@ -72,7 +72,7 @@ export function VoteForm({ awards, ballot, mine, selfId }: { awards: Award[]; ba
                       <span className="small" style={{ opacity: 0.7 }}>{b.team}</span>
                     </button>
                   ))}
-                  {list.length === 0 && <p className="muted small">Nobody matches.</p>}
+                  {s.length > 0 && list.length === 0 && <p className="muted small">Nobody matches.</p>}
                 </div>
               </div>
             )}
