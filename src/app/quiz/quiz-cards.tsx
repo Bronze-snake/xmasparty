@@ -1,79 +1,72 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { QuizItem } from "@/lib/types";
+import { useState, useTransition } from "react";
+import { quizAnswerAction } from "../actions";
 
-type Mark = "right" | "wrong" | null;
+type Card = { clue: string; answer: string; pickedName: string | null; correct: boolean | null };
+type B = { id: string; name: string; team: string };
 
-export function QuizCards({ items }: { items: QuizItem[] }) {
-  const [revealed, setRevealed] = useState<Record<number, boolean>>({});
-  const [marks, setMarks] = useState<Record<number, Mark>>({});
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("bs-quiz");
-      if (saved) {
-        const d = JSON.parse(saved);
-        setRevealed(d.revealed || {});
-        setMarks(d.marks || {});
-      }
-    } catch {}
-  }, []);
-  useEffect(() => {
-    try {
-      localStorage.setItem("bs-quiz", JSON.stringify({ revealed, marks }));
-    } catch {}
-  }, [revealed, marks]);
-
-  const right = Object.values(marks).filter((m) => m === "right").length;
-  const done = Object.values(marks).filter(Boolean).length;
+export function QuizCards({ cards, ballot }: { cards: Card[]; ballot: B[] }) {
+  const [open, setOpen] = useState<number | null>(cards.findIndex((c) => c.pickedName === null));
+  const [q, setQ] = useState("");
+  const [pending, start] = useTransition();
+  const answered = cards.filter((c) => c.pickedName).length;
+  const score = cards.filter((c) => c.correct).length;
+  const s = q.trim().toLowerCase();
+  const list = ballot.filter((b) => !s || `${b.name} ${b.team}`.toLowerCase().includes(s));
 
   return (
     <section className="section" style={{ borderBottom: 0, gap: 12 }}>
       <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderColor: "var(--ink)", position: "sticky", top: 8, zIndex: 1 }}>
-        <span className="eyebrow">Your score</span>
-        <span style={{ fontWeight: 900, fontSize: 22, letterSpacing: "0.08em" }}>{right} / {done}</span>
+        <span className="eyebrow">Your score{pending ? " · saving…" : ""}</span>
+        <span style={{ fontWeight: 900, fontSize: 22, letterSpacing: "0.08em" }}>{score} / {answered}</span>
       </div>
-      {items.map((q, i) => {
-        const open = !!revealed[i];
-        const m = marks[i] || null;
+      {cards.map((c, i) => {
+        const isOpen = open === i && !c.pickedName;
         return (
-          <div key={i} className="card" style={{ borderColor: open ? "var(--ink)" : "var(--line)", padding: 0 }}>
+          <div key={i} className="card" style={{ borderColor: c.pickedName ? (c.correct ? "var(--ink)" : "#b3261e") : isOpen ? "var(--ink)" : "var(--line)", padding: 0 }}>
             <button
-              onClick={() => setRevealed((r) => ({ ...r, [i]: !r[i] }))}
-              style={{ width: "100%", background: "none", border: 0, textAlign: "left", padding: 16, cursor: "pointer" }}
+              onClick={() => { if (!c.pickedName) { setOpen(isOpen ? null : i); setQ(""); } }}
+              style={{ width: "100%", background: "none", border: 0, textAlign: "left", padding: 16, cursor: c.pickedName ? "default" : "pointer" }}
             >
               <span className="eyebrow">{String(i + 1).padStart(2, "0")} · Who am I?</span>
-              <p style={{ margin: "8px 0 0", fontSize: 16, lineHeight: 1.45 }}>{q.clue}</p>
-              {!open && <p className="small" style={{ margin: "10px 0 0", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase" }}>Tap to reveal</p>}
+              <p style={{ margin: "8px 0 0", fontSize: 16, lineHeight: 1.45 }}>{c.clue}</p>
+              {!c.pickedName && !isOpen && <p className="small" style={{ margin: "10px 0 0", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase" }}>Tap to guess</p>}
             </button>
-            {open && (
-              <div style={{ padding: "0 16px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
-                <div style={{ background: "var(--ink)", color: "var(--paper)", padding: "14px 16px", textAlign: "center" }}>
-                  <span className="eyebrow" style={{ color: "#b9c6ae" }}>It&apos;s</span>
-                  <div style={{ fontWeight: 900, fontSize: 26, letterSpacing: "0.16em", textTransform: "uppercase" }}>{q.answer}</div>
-                </div>
-                <div className="grid2">
-                  <button className={`btn sm ${m === "right" ? "" : "ghost"}`} style={{ width: "100%" }} onClick={() => setMarks((x) => ({ ...x, [i]: "right" }))}>Got it</button>
-                  <button className={`btn sm ${m === "wrong" ? "" : "ghost"}`} style={{ width: "100%" }} onClick={() => setMarks((x) => ({ ...x, [i]: "wrong" }))}>Nope</button>
+            {c.pickedName && (
+              <div style={{ margin: "0 16px 16px", background: c.correct ? "var(--ink)" : "#f6e9e8", color: c.correct ? "var(--paper)" : "#7a1b15", padding: "12px 16px" }}>
+                <span className="eyebrow" style={{ color: c.correct ? "#b9c6ae" : "#7a1b15" }}>{c.correct ? "Correct" : "Nope"} · you said {c.pickedName}</span>
+                <div style={{ fontWeight: 900, fontSize: 22, letterSpacing: "0.14em", textTransform: "uppercase", marginTop: 4 }}>{c.answer}</div>
+              </div>
+            )}
+            {isOpen && (
+              <div style={{ padding: "0 16px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+                <input className="input" placeholder="Search a name" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+                <div style={{ maxHeight: 260, overflowY: "auto", display: "flex", flexDirection: "column" }}>
+                  {list.map((b) => (
+                    <button
+                      key={b.id}
+                      disabled={pending}
+                      onClick={() => start(async () => { await quizAnswerAction(i, b.id); setOpen(null); setQ(""); })}
+                      style={{ background: "none", border: 0, borderTop: "1px solid var(--line)", textAlign: "left", padding: "12px 8px", cursor: "pointer", display: "flex", justifyContent: "space-between" }}
+                    >
+                      <span style={{ fontWeight: 600 }}>{b.name}</span>
+                      <span className="small" style={{ opacity: 0.7 }}>{b.team}</span>
+                    </button>
+                  ))}
+                  {list.length === 0 && <p className="muted small">Nobody matches.</p>}
                 </div>
               </div>
             )}
           </div>
         );
       })}
-      <button
-        className="btn ghost sm"
-        style={{ alignSelf: "center" }}
-        onClick={() => {
-          if (confirm("Start the quiz again?")) {
-            setRevealed({});
-            setMarks({});
-          }
-        }}
-      >
-        Reset my answers
-      </button>
+      {answered === cards.length && (
+        <div className="section dark" style={{ textAlign: "center", borderBottom: 0 }}>
+          <span className="eyebrow">Final score</span>
+          <div className="display" style={{ fontSize: 40 }}>{score} / {cards.length}</div>
+        </div>
+      )}
     </section>
   );
 }

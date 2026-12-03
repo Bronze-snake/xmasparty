@@ -1,10 +1,10 @@
 import { requireAdminPage } from "../guard";
-import { getConfig, getQuiz, luckydipClaims, recoveryClaims } from "@/lib/data";
+import { getConfig, getQuiz, luckydipClaims, quizLeaderboard, recoveryClaims } from "@/lib/data";
 import { saveExtrasAction, saveQuizAction } from "../actions";
 
 export default async function ExtrasAdmin() {
   await requireAdminPage();
-  const [cfg, rc, lc, quiz] = await Promise.all([getConfig(), recoveryClaims(), luckydipClaims(), getQuiz()]);
+  const [cfg, rc, lc, quiz, board] = await Promise.all([getConfig(), recoveryClaims(), luckydipClaims(), getQuiz(), quizLeaderboard()]);
   const recoveryCount = Object.values(rc).reduce((a, b) => a + Number(b), 0);
   return (
     <section className="section" style={{ borderBottom: 0 }}>
@@ -37,9 +37,19 @@ export default async function ExtrasAdmin() {
         </div>
         <button className="btn">Save extras</button>
       </form>
+      {board.length > 0 && (
+        <div className="card" style={{ marginTop: 8 }}>
+          <b>Quiz leaderboard</b>
+          <ol style={{ margin: "8px 0 0", paddingLeft: 18 }}>
+            {board.slice(0, 15).map((r) => (
+              <li key={r.id}>{r.name} <span className="muted">· {r.score} / {r.answered}</span></li>
+            ))}
+          </ol>
+        </div>
+      )}
       <form action={saveQuizAction} className="card field" style={{ marginTop: 8 }}>
         <b>Guess who quiz</b> <span className="muted small">{quiz.length} cards</span>
-        <p className="muted small" style={{ margin: 0 }}>One card per paragraph: the clue, then a last line <code>Answer: Name</code>. Blank line between cards.</p>
+        <p className="muted small" style={{ margin: 0 }}>One card per paragraph: the clue, then a last line <code>Answer: Name</code> (first name, or full name if two people share it). Blank line between cards.</p>
         <textarea name="quiz" className="input" rows={14} defaultValue={quiz.map((q) => `${q.clue}\nAnswer: ${q.answer}`).join("\n\n")} />
         <button className="btn sm">Save quiz</button>
       </form>

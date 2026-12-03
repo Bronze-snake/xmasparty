@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { castVote, claimLuckydip, claimRecovery, getAwards, getConfig, getGuest, luckydipClaims, recoveryClaims, saveGuest } from "@/lib/data";
+import { castVote, getQuiz, getQuizAnswers, setQuizAnswer, claimLuckydip, claimRecovery, getAwards, getConfig, getGuest, luckydipClaims, recoveryClaims, saveGuest } from "@/lib/data";
 import { clearGuestSession, currentGuest } from "@/lib/auth";
 
 async function me() {
@@ -72,6 +72,19 @@ export async function claimLuckydipAction() {
   const prize = pool[Math.floor(Math.random() * pool.length)];
   await claimLuckydip(g.id, prize);
   revalidatePath("/luckydip");
+}
+
+export async function quizAnswerAction(idx: number, pickedId: string) {
+  const g = await me();
+  const cfg = await getConfig();
+  if (!cfg.flags.quiz) return;
+  const quiz = await getQuiz();
+  if (!quiz[idx]) return;
+  const already = await getQuizAnswers(g.id);
+  if (already[String(idx)]) return; // one shot per card
+  if (!(await getGuest(pickedId))) return;
+  await setQuizAnswer(g.id, idx, pickedId);
+  revalidatePath("/quiz");
 }
 
 export async function signOutAction() {

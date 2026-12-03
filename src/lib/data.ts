@@ -26,7 +26,8 @@ const K = {
   recovery: "recovery:claimed", // hash guestId -> count
   luckydip: "luckydip:claimed", // hash guestId -> prize
   pushSubs: "push:subs",
-  quiz: "quiz", // hash guestId -> subscription json
+  quiz: "quiz",
+  quizAns: (guestId: string) => `quiz:ans:${guestId}`, // hash guestId -> subscription json
   seq: "seq",
 };
 
@@ -345,6 +346,36 @@ export async function getQuiz(): Promise<QuizItem[]> {
 export async function saveQuiz(q: QuizItem[]) {
   await kv().set(K.quiz, q);
   bust("quiz");
+}
+
+export async function getQuizAnswers(guestId: string) {
+  return kv().hgetall<string>(K.quizAns(guestId)); // index -> picked guestId
+}
+export async function setQuizAnswer(guestId: string, idx: number, pickedId: string) {
+  await kv().hset(K.quizAns(guestId), String(idx), pickedId);
+}
+/** Does guest g match a quiz answer like "Sean" or "Tori Inkster"? */
+export function quizMatches(answer: string, g: Guest) {
+  const a = answer.trim().toLowerCase();
+  const first = g.first.trim().toLowerCase();
+  const full = `${g.first} ${g.last}`.trim().toLowerCase();
+  return a === first || a === full || (a.includes(" ") && full.startsWith(a));
+}
+export async function quizLeaderboard() {
+  const [quiz, guests] = await Promise.all([getQuiz(), listGuests()]);
+  const rows = await Promise.all(
+    guests.map(async (g) => {
+      const ans = await getQuizAnswers(g.id);
+      let score = 0;
+      for (const [i, picked] of Object.entries(ans)) {
+        const q = quiz[Number(i)];
+        const pg = guests.find((x) => x.id === picked);
+        if (q && pg && quizMatches(q.answer, pg)) score++;
+      }
+      return { id: g.id, name: `${g.first} ${g.last}`, answered: Object.keys(ans).length, score };
+    }),
+  );
+  return rows.filter((r) => r.answered > 0).sort((a, b) => b.score - a.score || a.answered - b.answered);
 }
 
 // ---- Push subscriptions ----
