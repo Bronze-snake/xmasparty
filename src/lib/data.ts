@@ -1,6 +1,19 @@
 import { kv } from "./kv";
 import type { Announcement, Award, ChatMessage, Clue, EventConfig, Guest, Photo } from "./types";
 
+// Short in-process cache: cuts Redis commands on busy pages. Writes clear it.
+const _cache = new Map<string, { v: unknown; t: number }>();
+async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+  const hit = _cache.get(key);
+  if (hit && Date.now() - hit.t < ttlMs) return hit.v as T;
+  const v = await fn();
+  _cache.set(key, { v, t: Date.now() });
+  return v;
+}
+function bust(...keys: string[]) {
+  for (const k of keys) _cache.delete(k);
+}
+
 const K = {
   config: "event:config",
   guests: "guests", // hash id -> Guest
@@ -60,7 +73,7 @@ export const DEFAULT_CONFIG: EventConfig = {
 };
 
 export async function getConfig(): Promise<EventConfig> {
-  const c = await kv().get<Partial<EventConfig>>(K.config);
+  const c = await cached("config", 5000, () => kv().get<Partial<EventConfig>>(K.config));
   const merged = { ...DEFAULT_CONFIG, ...(c || {}), flags: { ...DEFAULT_CONFIG.flags, ...((c && c.flags) || {}) } };
   if (!merged.cocktail?.name) merged.cocktail = DEFAULT_CONFIG.cocktail;
   return merged;
@@ -70,6 +83,7 @@ export async function saveConfig(patch: Partial<EventConfig>) {
   const cur = await getConfig();
   const next: EventConfig = { ...cur, ...patch, flags: { ...cur.flags, ...(patch.flags || {}) } };
   await kv().set(K.config, next);
+  bust("config");
   return next;
 }
 
@@ -80,7 +94,7 @@ async function nextId(prefix: string) {
 
 // ---- Guests ----
 export async function listGuests(): Promise<Guest[]> {
-  const all = await kv().hgetall<Guest>(K.guests);
+  const all = await cached("guests", 5000, () => kv().hgetall<Guest>(K.guests));
   return Object.values(all).sort((a, b) => (a.first + a.last).localeCompare(b.first + b.last));
 }
 export async function getGuest(id: string) {
@@ -88,9 +102,11 @@ export async function getGuest(id: string) {
 }
 export async function saveGuest(g: Guest) {
   await kv().hset(K.guests, g.id, g);
+  bust("guests");
 }
 export async function deleteGuest(id: string) {
   await kv().hdel(K.guests, id);
+  bust("guests");
 }
 export async function addGuest(first: string, last: string, team: string, addedBy: Guest["addedBy"]) {
   const g: Guest = {
@@ -112,7 +128,7 @@ export async function addGuest(first: string, last: string, team: string, addedB
 
 // ---- Chat ----
 export async function listChat(limit = 200): Promise<ChatMessage[]> {
-  const raw = await kv().zrange(K.chat, -limit, -1);
+  const raw = await cached(`chat:${limit}`, 2000, () => kv().zrange(K.chat, -limit, -1));
   return raw.map((s) => (typeof s === "string" ? JSON.parse(s) : s) as ChatMessage);
 }
 export async function postChat(guest: Guest, text: string) {
@@ -124,24 +140,27 @@ export async function postChat(guest: Guest, text: string) {
     at: new Date().toISOString(),
   };
   await kv().zadd(K.chat, Date.parse(m.at), JSON.stringify(m));
+  _cache.forEach((_, k) => k.startsWith("chat:") && _cache.delete(k));
   return m;
 }
 export async function deleteChat(id: string) {
   const all = await listChat(1000);
   const m = all.find((x) => x.id === id);
   if (m) await kv().zrem(K.chat, JSON.stringify(m));
+  _cache.forEach((_, k) => k.startsWith("chat:") && _cache.delete(k));
 }
 
 // ---- Awards & votes ----
 const OLD_DEFAULT_IDS = ["best-dressed", "life-of-party", "bush", "every-photo", "dnm", "food"];
 export async function getAwards(): Promise<Award[]> {
-  const stored = await kv().get<Award[]>(K.awards);
+  const stored = await cached("awards", 10000, () => kv().get<Award[]>(K.awards));
   if (!stored) return DEFAULT_AWARDS;
   const isOld = stored.length === 6 && stored.every((a) => OLD_DEFAULT_IDS.includes(a.id));
   return isOld ? DEFAULT_AWARDS : stored;
 }
 export async function saveAwards(a: Award[]) {
   await kv().set(K.awards, a);
+  bust("awards");
 }
 export async function castVote(awardId: string, guestId: string, candidateId: string) {
   await kv().hset(K.votes(awardId), guestId, candidateId);
@@ -176,40 +195,45 @@ export async function winnersByAward() {
 
 // ---- Clues & announcements ----
 export async function getClues(): Promise<Clue[]> {
-  return (await kv().get<Clue[]>(K.clues)) || [];
+  return (await cached("clues", 5000, () => kv().get<Clue[]>(K.clues))) || [];
 }
 export async function saveClues(c: Clue[]) {
   await kv().set(K.clues, c);
+  bust("clues");
 }
 export async function listAnnouncements(limit = 50): Promise<Announcement[]> {
-  const raw = await kv().zrange(K.ann, -limit, -1);
+  const raw = await cached(`ann:${limit}`, 5000, () => kv().zrange(K.ann, -limit, -1));
   return raw.map((s) => (typeof s === "string" ? JSON.parse(s) : s) as Announcement).reverse();
 }
 export async function postAnnouncement(text: string, kind: Announcement["kind"]) {
   const a: Announcement = { id: await nextId("a"), text: text.trim(), at: new Date().toISOString(), kind };
   await kv().zadd(K.ann, Date.parse(a.at), JSON.stringify(a));
+  _cache.forEach((_, k) => k.startsWith("ann:") && _cache.delete(k));
   return a;
 }
 export async function deleteAnnouncement(id: string) {
   const all = await listAnnouncements(500);
   const a = all.find((x) => x.id === id);
   if (a) await kv().zrem(K.ann, JSON.stringify(a));
+  _cache.forEach((_, k) => k.startsWith("ann:") && _cache.delete(k));
 }
 
 // ---- Photos ----
 export async function listPhotos(limit = 500): Promise<Photo[]> {
-  const raw = await kv().zrange(K.photos, -limit, -1);
+  const raw = await cached(`photos:${limit}`, 5000, () => kv().zrange(K.photos, -limit, -1));
   return raw.map((s) => (typeof s === "string" ? JSON.parse(s) : s) as Photo).reverse();
 }
 export async function addPhoto(p: Omit<Photo, "id" | "at">) {
   const photo: Photo = { ...p, id: await nextId("p"), at: new Date().toISOString() };
   await kv().zadd(K.photos, Date.parse(photo.at), JSON.stringify(photo));
+  _cache.forEach((_, k) => k.startsWith("photos:") && _cache.delete(k));
   return photo;
 }
 export async function removePhoto(id: string) {
   const all = await listPhotos(5000);
   const p = all.find((x) => x.id === id);
   if (p) await kv().zrem(K.photos, JSON.stringify(p));
+  _cache.forEach((_, k) => k.startsWith("photos:") && _cache.delete(k));
   return p || null;
 }
 

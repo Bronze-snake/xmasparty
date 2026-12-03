@@ -15,7 +15,7 @@ export default async function AnnouncementsPage() {
   const list = await listAnnouncements(50);
   return (
     <main className="shell">
-      <AutoRefresh seconds={15} />
+      <AutoRefresh seconds={20} />
       <Topbar cfg={cfg} right={<Back />} />
       <section className="section" style={{ borderBottom: 0 }}>
         <h1 className="display">Updates</h1>

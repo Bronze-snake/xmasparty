@@ -31,7 +31,7 @@ export default async function RunSheet() {
 
   return (
     <>
-      <AutoRefresh seconds={20} />
+      <AutoRefresh seconds={30} />
       <section className="section" style={{ borderBottom: 0 }}>
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
           <h1 className="display" style={{ fontSize: 36 }}>Run sheet</h1>

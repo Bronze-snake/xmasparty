@@ -23,7 +23,7 @@ export function Chat({ open }: { open: boolean }) {
   }
   useEffect(() => {
     void load();
-    const t = setInterval(load, 4000);
+    const t = setInterval(load, 6000);
     return () => clearInterval(t);
   }, []);
   useEffect(() => {

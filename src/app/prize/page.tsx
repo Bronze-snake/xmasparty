@@ -16,7 +16,7 @@ export default async function PrizePage() {
   const released = clues.filter((c) => c.releasedAt);
   return (
     <main className="shell">
-      <AutoRefresh seconds={15} />
+      <AutoRefresh seconds={20} />
       <Topbar cfg={cfg} right={<Back />} />
       <section className="section dark">
         <span className="eyebrow">{cfg.prize.closed ? "Hunt over" : live ? "The hunt is on" : "Classified"}</span>

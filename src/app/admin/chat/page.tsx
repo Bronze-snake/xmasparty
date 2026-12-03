@@ -9,7 +9,7 @@ export default async function ChatAdmin() {
   const [cfg, msgs] = await Promise.all([getConfig(), listChat(300)]);
   return (
     <>
-      <AutoRefresh seconds={8} />
+      <AutoRefresh seconds={12} />
       <section className="section">
         <h1 className="display" style={{ fontSize: 36 }}>Chat · {msgs.length}</h1>
         <form action={toggleFlagAction}>

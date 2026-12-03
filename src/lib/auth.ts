@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { kv } from "./kv";
-import { getGuest } from "./data";
+import { listGuests } from "./data";
 import type { Guest } from "./types";
 
 const GUEST_COOKIE = "bs_guest";
@@ -72,7 +72,7 @@ export async function currentGuest(): Promise<Guest | null> {
   const c = await cookies();
   const s = await open<{ g: string }>(c.get(GUEST_COOKIE)?.value);
   if (!s) return null;
-  return getGuest(s.g);
+  return (await listGuests()).find((g) => g.id === s.g) || null;
 }
 
 // ---- Admin session ----

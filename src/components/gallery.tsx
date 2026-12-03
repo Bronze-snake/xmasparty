@@ -34,7 +34,7 @@ export function Gallery({ canUpload, source = "guest" }: { canUpload: boolean; s
   }
   useEffect(() => {
     void load();
-    const t = setInterval(load, 10000);
+    const t = setInterval(load, 15000);
     return () => clearInterval(t);
   }, []);
 
