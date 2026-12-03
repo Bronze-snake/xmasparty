@@ -213,10 +213,43 @@ export async function addGuest(first: string, last: string, team: string, addedB
   return g;
 }
 
+
+// ---- ID-keyed ordered collections (hash of items + zset of ids). Legacy zset-of-JSON is read and deletable too. ----
+async function colList<T extends { id: string }>(key: string, limit: number): Promise<T[]> {
+  const [ids, legacy] = await Promise.all([kv().zrange(`${key}:ids`, -limit, -1), kv().zrange(key, -limit, -1)]);
+  const items = ids.length ? await kv().hgetall<T>(`${key}:items`) : {};
+  const fromIds = ids.map((id) => items[id]).filter(Boolean) as T[];
+  const fromLegacy = legacy.map((s) => (typeof s === "string" ? safeParse<T>(s) : (s as T))).filter(Boolean) as T[];
+  return [...fromLegacy, ...fromIds].slice(-limit);
+}
+function safeParse<T>(s: string): T | null {
+  try {
+    return JSON.parse(s) as T;
+  } catch {
+    return null;
+  }
+}
+async function colAdd<T extends { id: string }>(key: string, item: T, score: number) {
+  await Promise.all([kv().hset(`${key}:items`, item.id, item), kv().zadd(`${key}:ids`, score, item.id)]);
+}
+async function colDelete(key: string, id: string) {
+  await Promise.all([kv().hdel(`${key}:items`, id), kv().zrem(`${key}:ids`, id)]);
+  // legacy: try every encoding the member may have been stored under
+  const legacy = await kv().zrange(key, 0, -1);
+  for (const raw of legacy) {
+    const obj = typeof raw === "string" ? safeParse<{ id: string }>(raw) : (raw as { id: string });
+    if (obj && obj.id === id) {
+      const str = typeof raw === "string" ? raw : JSON.stringify(raw);
+      await kv().zrem(key, str);
+      await kv().zrem(key, JSON.stringify(str));
+      await kv().zrem(key, raw as unknown as string);
+    }
+  }
+}
+
 // ---- Chat ----
 export async function listChat(limit = 200): Promise<ChatMessage[]> {
-  const raw = await cached(`chat:${limit}`, 2000, () => kv().zrange(K.chat, -limit, -1));
-  return raw.map((s) => (typeof s === "string" ? JSON.parse(s) : s) as ChatMessage);
+  return cached(`chat:${limit}`, 2000, () => colList<ChatMessage>(K.chat, limit));
 }
 export async function postChat(guest: Guest, text: string) {
   const m: ChatMessage = {
@@ -226,14 +259,12 @@ export async function postChat(guest: Guest, text: string) {
     text: text.trim().slice(0, 500),
     at: new Date().toISOString(),
   };
-  await kv().zadd(K.chat, Date.parse(m.at), JSON.stringify(m));
+  await colAdd(K.chat, m, Date.parse(m.at));
   _cache.forEach((_, k) => k.startsWith("chat:") && _cache.delete(k));
   return m;
 }
 export async function deleteChat(id: string) {
-  const all = await listChat(1000);
-  const m = all.find((x) => x.id === id);
-  if (m) await kv().zrem(K.chat, JSON.stringify(m));
+  await colDelete(K.chat, id);
   _cache.forEach((_, k) => k.startsWith("chat:") && _cache.delete(k));
 }
 
@@ -289,37 +320,33 @@ export async function saveClues(c: Clue[]) {
   bust("clues");
 }
 export async function listAnnouncements(limit = 50): Promise<Announcement[]> {
-  const raw = await cached(`ann:${limit}`, 5000, () => kv().zrange(K.ann, -limit, -1));
-  return raw.map((s) => (typeof s === "string" ? JSON.parse(s) : s) as Announcement).reverse();
+  return (await cached(`ann:${limit}`, 5000, () => colList<Announcement>(K.ann, limit))).slice().reverse();
 }
 export async function postAnnouncement(text: string, kind: Announcement["kind"]) {
   const a: Announcement = { id: await nextId("a"), text: text.trim(), at: new Date().toISOString(), kind };
-  await kv().zadd(K.ann, Date.parse(a.at), JSON.stringify(a));
+  await colAdd(K.ann, a, Date.parse(a.at));
   _cache.forEach((_, k) => k.startsWith("ann:") && _cache.delete(k));
   return a;
 }
 export async function deleteAnnouncement(id: string) {
-  const all = await listAnnouncements(500);
-  const a = all.find((x) => x.id === id);
-  if (a) await kv().zrem(K.ann, JSON.stringify(a));
+  await colDelete(K.ann, id);
   _cache.forEach((_, k) => k.startsWith("ann:") && _cache.delete(k));
 }
 
 // ---- Photos ----
 export async function listPhotos(limit = 500): Promise<Photo[]> {
-  const raw = await cached(`photos:${limit}`, 5000, () => kv().zrange(K.photos, -limit, -1));
-  return raw.map((s) => (typeof s === "string" ? JSON.parse(s) : s) as Photo).reverse();
+  return (await cached(`photos:${limit}`, 5000, () => colList<Photo>(K.photos, limit))).slice().reverse();
 }
 export async function addPhoto(p: Omit<Photo, "id" | "at">) {
   const photo: Photo = { ...p, id: await nextId("p"), at: new Date().toISOString() };
-  await kv().zadd(K.photos, Date.parse(photo.at), JSON.stringify(photo));
+  await colAdd(K.photos, photo, Date.parse(photo.at));
   _cache.forEach((_, k) => k.startsWith("photos:") && _cache.delete(k));
   return photo;
 }
 export async function removePhoto(id: string) {
   const all = await listPhotos(5000);
   const p = all.find((x) => x.id === id);
-  if (p) await kv().zrem(K.photos, JSON.stringify(p));
+  await colDelete(K.photos, id);
   _cache.forEach((_, k) => k.startsWith("photos:") && _cache.delete(k));
   return p || null;
 }

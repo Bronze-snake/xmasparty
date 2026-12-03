@@ -209,9 +209,10 @@ export async function deleteChatAction(fd: FormData) {
 
 export async function clearChatAction() {
   await guard();
+  const { kv } = await import("@/lib/kv");
+  await Promise.all([kv().del("chat"), kv().del("chat:ids"), kv().del("chat:items")]);
   const { listChat } = await import("@/lib/data");
-  const all = await listChat(5000);
-  for (const m of all) await deleteChat(m.id);
+  for (const m of await listChat(5000)) await deleteChat(m.id);
   revalidatePath("/", "layout");
 }
 
