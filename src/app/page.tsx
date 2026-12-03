@@ -160,12 +160,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
               </h1>
             </section>
             <section className="section" style={{ borderBottom: 0, paddingTop: 6, gap: 12 }}>
-              <p style={{ margin: 0, fontWeight: 700, fontSize: 15, lineHeight: 1.4 }}>Welcome to the Bronze Snake End of Year Christmas Party 2026.</p>
-              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>Grab a drink and get ready for a night of games, prizes and good company.</p>
               <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>
                 Kick things off with our exclusive Bronze Snake cocktail, cast your votes to help your teammates win an award, and check the Find the Prize tab for clues and a chance to win big. Keep an eye out for Dylan doing the rounds with the Lucky Dip, and grab a recovery kit on your way out. Mingle, have a laugh and ENJOY the night!
               </p>
-              <p className="small" style={{ margin: 0, fontWeight: 600, fontStyle: "italic" }}>Save this website to your home screen and turn on notifications so you know when a clue drops.</p>
               <PushOptIn fullWidth />
             </section>
             <section className="section" style={{ borderBottom: 0, gap: 10, paddingTop: 6 }}>

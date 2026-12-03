@@ -1,6 +1,6 @@
 import { requireAdminPage } from "../guard";
 import { listGuests } from "@/lib/data";
-import { addGuestAction, guestOpAction, uploadGuestsAction } from "../actions";
+import { addGuestAction, guestOpAction, importBundledGuestsAction, uploadGuestsAction } from "../actions";
 import { time } from "@/lib/format";
 import { GuestTable } from "./guest-table";
 
@@ -13,6 +13,10 @@ export default async function GuestsAdmin({ searchParams }: { searchParams: Prom
       <section className="section">
         <h1 className="display" style={{ fontSize: 36 }}>Guests · {guests.length}</h1>
         {sp.added !== undefined && <p className="ok">Added {sp.added}, skipped {sp.skipped} already on the list.</p>}
+        <form action={importBundledGuestsAction} className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, borderColor: "var(--ink)" }}>
+          <span><b>Load the RSVP list</b><div className="muted small">All 54 who said yes (45 staff + 9 partners). Safe to tap again; names already here are skipped.</div></span>
+          <button className="btn sm">Import 54</button>
+        </form>
         <div className="grid2" style={{ alignItems: "start" }}>
           <form action={uploadGuestsAction} className="card field" encType="multipart/form-data">
             <b>Upload the invite list</b>

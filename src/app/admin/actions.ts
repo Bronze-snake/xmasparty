@@ -130,6 +130,26 @@ export async function uploadGuestsAction(fd: FormData) {
   redirect(`/admin/guests?added=${added}&skipped=${rows.length - added}`);
 }
 
+export async function importBundledGuestsAction() {
+  await guard();
+  const { readFile } = await import("fs/promises");
+  const { join } = await import("path");
+  const text = await readFile(join(process.cwd(), "docs", "guests-rsvp-2026.csv"), "utf8");
+  const rows = parseCsv(text);
+  const existing = await listGuests();
+  const key = (f: string, l: string) => `${f} ${l}`.toLowerCase();
+  const have = new Set(existing.map((g) => key(g.first, g.last)));
+  let added = 0;
+  for (const r of rows) {
+    if (have.has(key(r.first, r.last))) continue;
+    await addGuest(r.first, r.last, r.team, "upload");
+    have.add(key(r.first, r.last));
+    added++;
+  }
+  revalidatePath("/admin/guests");
+  redirect(`/admin/guests?added=${added}&skipped=${rows.length - added}`);
+}
+
 export async function addGuestAction(fd: FormData) {
   await guard();
   const first = s(fd, "first"), last = s(fd, "last"), team = s(fd, "team");
