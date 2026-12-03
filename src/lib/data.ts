@@ -1,5 +1,5 @@
 import { kv } from "./kv";
-import type { Announcement, Award, ChatMessage, Clue, EventConfig, Guest, Photo } from "./types";
+import type { Announcement, Award, ChatMessage, Clue, EventConfig, Guest, Photo, QuizItem } from "./types";
 
 // Short in-process cache: cuts Redis commands on busy pages. Writes clear it.
 const _cache = new Map<string, { v: unknown; t: number }>();
@@ -25,7 +25,8 @@ const K = {
   photos: "photos", // zset
   recovery: "recovery:claimed", // hash guestId -> count
   luckydip: "luckydip:claimed", // hash guestId -> prize
-  pushSubs: "push:subs", // hash guestId -> subscription json
+  pushSubs: "push:subs",
+  quiz: "quiz", // hash guestId -> subscription json
   seq: "seq",
 };
 
@@ -38,6 +39,89 @@ export const DEFAULT_AWARDS: Award[] = [
   { id: "funniest", title: "Funniest Team Member", description: "The person that always keeps the team laughing." },
   { id: "main-character", title: "Main Character of the Night", description: "Every party needs a lead role, and tonight's belongs to them." },
   { id: "icon", title: "The Bronze Snake Icon Award", description: "The ultimate Bronze Snake personality. Unmistakable, unforgettable and completely themselves. Brings 100% every time." },
+];
+
+export const DEFAULT_QUIZ: QuizItem[] = [
+  {
+    "clue": "I'm the new kid on the block. I tried clearing the women's rail once and haven't gone back. I'm a dupe of another team member.",
+    "answer": "Zack"
+  },
+  {
+    "clue": "I've been with Bronze Snake for 12 years. When we ran out of room in the Fitzroy office, I once worked out of a hotel room just to keep things going.",
+    "answer": "Alissa"
+  },
+  {
+    "clue": "You might find me on top of the podium winning my race, or winning at mixed netball out in the sticks.",
+    "answer": "Olivia"
+  },
+  {
+    "clue": "I slay the show in the North, and I love to motivate with a quote or two. Brows on fleek, qween ✨",
+    "answer": "Ava"
+  },
+  {
+    "clue": "I fold and put away all our returns, turn mountains of clothes into perfectly neat stacks, and just added a new title to my résumé… Grandma!",
+    "answer": "Michelle"
+  },
+  {
+    "clue": "If you want an opinion, you don't even have to ask me. I'll let you know. Did someone call HR? I didn't even know we had HR.",
+    "answer": "Tori"
+  },
+  {
+    "clue": "I studied at an international school, and you can tell because my accent always gets confused with Irish. I'm usually running through the door at 9:50am.",
+    "answer": "Carey"
+  },
+  {
+    "clue": "I'm known for my skills in the local Croatian soccer league. Back at the warehouse, I'm just as handy behind the wheel of the Wave.",
+    "answer": "Sean"
+  },
+  {
+    "clue": "The OG stockie turned interstate export. You'll find me out the back on my lunch break watching Rick and Morty.",
+    "answer": "Jasmine"
+  },
+  {
+    "clue": "I'm a fiend for a chicken tender or a bánh mì, and I'll balance it out with a matcha at the same time.",
+    "answer": "Ella"
+  },
+  {
+    "clue": "I've been part of the Bronze Snake crew for five years and know our women's stock inside out. Somehow, I've never made it to a Bronze Snake Christmas party.",
+    "answer": "Kaneisha"
+  },
+  {
+    "clue": "If I catch you out the back being slack, then I'll be on the attack. Want to know where your zone is? Don't zone out or you'll find out.",
+    "answer": "Bronte"
+  },
+  {
+    "clue": "I'm probably lying on the floor right now because I fell down the stairs.",
+    "answer": "Isabella"
+  },
+  {
+    "clue": "I'm a qualified nutritionist and the go-to for pretty much any Bronze Snake customer care question. If there's a tricky one in the inbox, chances are I know what to do with it.",
+    "answer": "Jessica"
+  },
+  {
+    "clue": "I like the finer things in life, like jewellery. I sourced mine from the pot of gold at the end of the rainbow.",
+    "answer": "Kate"
+  },
+  {
+    "clue": "My first-ever job was at Super, I'm a mum of two, and if you're looking for me at the Christmas party, I reckon you'll find me on the dance floor.",
+    "answer": "Lulu"
+  },
+  {
+    "clue": "Zozo is my gogo. If wit is what you're after, hit me with your best shot. Just ask Marty!",
+    "answer": "Emily"
+  },
+  {
+    "clue": "I'll skip whatever song you have playing and replace it with Harry Styles, Billie Eilish, Taylor Swift or Michael Jackson. I'm young at heart because Early Childhood Development is my passion.",
+    "answer": "Sriyani"
+  },
+  {
+    "clue": "I'm the self-proclaimed golden child of Bronze Snake. I get distracted by my own reflection. Oooooh, look! A plant and a fish!",
+    "answer": "Josh"
+  },
+  {
+    "clue": "Think again, I've got eyes in the back of my head. If you think I missed it, I didn't! I can smell your bullshit a mile away, so don't f**k it up! Also, pick up that item off the floor and tie those dresses. Why is there replen stock in the floor boxes?",
+    "answer": "Heidi"
+  }
 ];
 
 export const DEFAULT_CONFIG: EventConfig = {
@@ -63,6 +147,7 @@ export const DEFAULT_CONFIG: EventConfig = {
     luckydip: false,
     winnersRevealed: false,
     requirePin: false,
+    quiz: false,
     ballot: "all",
   },
   cocktail: { name: "The Bronze Snake", ingredients: "Elderflower Liqueur\nProsecco\nSoda", imageUrl: "", blurb: "Custom made for you." },
@@ -251,6 +336,15 @@ export async function luckydipClaims() {
 }
 export async function claimLuckydip(guestId: string, prize: string) {
   await kv().hset(K.luckydip, guestId, prize);
+}
+
+// ---- Quiz ----
+export async function getQuiz(): Promise<QuizItem[]> {
+  return (await cached("quiz", 10000, () => kv().get<QuizItem[]>(K.quiz))) || DEFAULT_QUIZ;
+}
+export async function saveQuiz(q: QuizItem[]) {
+  await kv().set(K.quiz, q);
+  bust("quiz");
 }
 
 // ---- Push subscriptions ----

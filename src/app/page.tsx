@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentGuest } from "@/lib/auth";
-import { getAwards, getClues, getConfig, listAnnouncements, listChat, listPhotos, myVotes, winnersByAward } from "@/lib/data";
+import { getAwards, getClues, getConfig, getQuiz, listAnnouncements, listChat, listPhotos, myVotes, winnersByAward } from "@/lib/data";
 import { Arrow, Footer, Topbar } from "@/components/chrome";
 import { checkInAction, rsvpAction } from "./actions";
 import { Countdown } from "@/components/countdown";
@@ -114,7 +114,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
   }
 
   if (cfg.stage === "night") {
-    const [ann, clues, photos, votes, chat, awards] = await Promise.all([listAnnouncements(1), getClues(), listPhotos(1000), myVotes(guest.id), listChat(1000), getAwards()]);
+    const [ann, clues, photos, votes, chat, awards, quiz] = await Promise.all([listAnnouncements(1), getClues(), listPhotos(1000), myVotes(guest.id), listChat(1000), getAwards(), getQuiz()]);
+    const quizCount = quiz.length;
     const chatCount = chat.length;
     const released = clues.filter((c) => c.releasedAt).length;
     const voted = Object.values(votes).filter(Boolean).length;
@@ -181,6 +182,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
                 </span>
                 <Arrow />
               </Link>
+              {f.quiz && (
+                <Link href="/quiz" className="tile">
+                  <span>
+                    <div className="t">Guess who</div>
+                    <div className="s">Who am I? · {quizCount} team members to pick</div>
+                  </span>
+                  <Arrow />
+                </Link>
+              )}
               {f.luckydip && (
                 <Link href="/luckydip" className="tile">
                   <span>

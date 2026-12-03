@@ -17,6 +17,7 @@ import {
   saveClues,
   saveConfig,
   saveGuest,
+  saveQuiz,
 } from "@/lib/data";
 import { clearAdminSession, getAdminPin, isAdmin, setAdminPin, setAdminSession } from "@/lib/auth";
 import { broadcastPush } from "@/lib/push";
@@ -183,6 +184,22 @@ export async function guestOpAction(fd: FormData) {
   }
   await saveGuest(g);
   revalidatePath("/admin/guests");
+}
+
+export async function saveQuizAction(fd: FormData) {
+  await guard();
+  const items = s(fd, "quiz")
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map((block) => {
+      const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+      const answer = (lines.pop() || "").replace(/^answer\s*[:\-–—]\s*/i, "").trim();
+      return { clue: lines.join(" "), answer };
+    })
+    .filter((q) => q.clue && q.answer);
+  if (items.length) await saveQuiz(items);
+  revalidatePath("/", "layout");
 }
 
 // ---- Chat moderation ----

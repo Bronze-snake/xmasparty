@@ -1,10 +1,10 @@
 import { requireAdminPage } from "../guard";
-import { getConfig, luckydipClaims, recoveryClaims } from "@/lib/data";
-import { saveExtrasAction } from "../actions";
+import { getConfig, getQuiz, luckydipClaims, recoveryClaims } from "@/lib/data";
+import { saveExtrasAction, saveQuizAction } from "../actions";
 
 export default async function ExtrasAdmin() {
   await requireAdminPage();
-  const [cfg, rc, lc] = await Promise.all([getConfig(), recoveryClaims(), luckydipClaims()]);
+  const [cfg, rc, lc, quiz] = await Promise.all([getConfig(), recoveryClaims(), luckydipClaims(), getQuiz()]);
   const recoveryCount = Object.values(rc).reduce((a, b) => a + Number(b), 0);
   return (
     <section className="section" style={{ borderBottom: 0 }}>
@@ -36,6 +36,12 @@ export default async function ExtrasAdmin() {
           <textarea name="lPrizes" className="input" rows={4} placeholder={"Possible prizes, one per line (picked at random, repeats allowed)"} defaultValue={cfg.luckydip.prizes} />
         </div>
         <button className="btn">Save extras</button>
+      </form>
+      <form action={saveQuizAction} className="card field" style={{ marginTop: 8 }}>
+        <b>Guess who quiz</b> <span className="muted small">{quiz.length} cards</span>
+        <p className="muted small" style={{ margin: 0 }}>One card per paragraph: the clue, then a last line <code>Answer: Name</code>. Blank line between cards.</p>
+        <textarea name="quiz" className="input" rows={14} defaultValue={quiz.map((q) => `${q.clue}\nAnswer: ${q.answer}`).join("\n\n")} />
+        <button className="btn sm">Save quiz</button>
       </form>
       {Object.keys(lc).length > 0 && (
         <details>

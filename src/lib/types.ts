@@ -11,6 +11,7 @@ export type Flags = {
   luckydip: boolean;
   winnersRevealed: boolean;
   requirePin: boolean;
+  quiz: boolean;
   ballot: "all" | "checkedin";
 };
 
@@ -61,5 +62,7 @@ export type Award = { id: string; title: string; description?: string };
 export type Clue = { id: string; text: string; releasedAt: string | null; order: number };
 
 export type Announcement = { id: string; text: string; at: string; kind: "clue" | "general" };
+
+export type QuizItem = { clue: string; answer: string };
 
 export type Photo = { id: string; url: string; by: string; guestId: string | null; at: string; source: "guest" | "camera" };
