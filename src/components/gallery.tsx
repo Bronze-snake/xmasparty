@@ -21,7 +21,9 @@ export function Gallery({ canUpload, source = "guest" }: { canUpload: boolean; s
   const [me, setMe] = useState<string | null>(null);
   const [admin, setAdmin] = useState(false);
   const [progress, setProgress] = useState<string>("");
-  const [open, setOpen] = useState<Photo | null>(null);
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
+  const open = openIdx === null ? null : photos[openIdx] || null;
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   async function load() {
@@ -32,6 +34,13 @@ export function Gallery({ canUpload, source = "guest" }: { canUpload: boolean; s
     setMe(d.me);
     setAdmin(d.admin);
   }
+  useEffect(() => {
+    if (openIdx === null) return;
+    for (const i of [openIdx + 1, openIdx - 1]) {
+      const p = photos[i];
+      if (p) new Image().src = `/api/photos/file?id=${encodeURIComponent(p.id)}`;
+    }
+  }, [openIdx, photos]);
   useEffect(() => {
     void load();
     const t = setInterval(load, 15000);
@@ -89,7 +98,7 @@ export function Gallery({ canUpload, source = "guest" }: { canUpload: boolean; s
   async function remove(p: Photo) {
     if (!confirm("Remove this photo?")) return;
     await fetch("/api/photos", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: p.id }) });
-    setOpen(null);
+    setOpenIdx(null);
     await load();
   }
 
@@ -107,21 +116,45 @@ export function Gallery({ canUpload, source = "guest" }: { canUpload: boolean; s
       {photos.length === 0 && <p className="notice" style={{ margin: "0 20px" }}>No photos yet. Be the first to ruin someone&apos;s night.</p>}
       <div className="photo-grid">
         {photos.map((p) => (
-          <div key={p.id} onClick={() => setOpen(p)} role="button" tabIndex={0} style={{ cursor: "pointer" }}>
+          <div key={p.id} onClick={() => setOpenIdx(photos.indexOf(p))} role="button" tabIndex={0} style={{ cursor: "pointer" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/api/photos/file?id=${encodeURIComponent(p.id)}`} alt="" loading="lazy" />
           </div>
         ))}
       </div>
-      {open && (
-        <div onClick={() => setOpen(null)} style={{ position: "fixed", inset: 0, background: "rgba(14,14,14,.96)", zIndex: 10, display: "flex", flexDirection: "column", color: "var(--paper)" }}>
+      {open && openIdx !== null && (
+        <div
+          style={{ position: "fixed", inset: 0, background: "rgba(14,14,14,.97)", zIndex: 10, display: "flex", flexDirection: "column", color: "var(--paper)", touchAction: "pan-y" }}
+          onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+          onTouchEnd={(e) => {
+            if (!touch.current) return;
+            const dx = e.changedTouches[0].clientX - touch.current.x;
+            const dy = e.changedTouches[0].clientY - touch.current.y;
+            touch.current = null;
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+              if (dx < 0 && openIdx < photos.length - 1) setOpenIdx(openIdx + 1);
+              if (dx > 0 && openIdx > 0) setOpenIdx(openIdx - 1);
+            } else if (dy > 90 && Math.abs(dy) > Math.abs(dx)) {
+              setOpenIdx(null);
+            }
+          }}
+        >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 20px" }}>
-            <span className="small">{open.by} · {new Date(open.at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Melbourne" })}</span>
-            <button className="btn ghost sm" style={{ color: "var(--paper)", borderColor: "var(--paper)" }} onClick={() => setOpen(null)}>Close</button>
+            <span className="small">{openIdx + 1} / {photos.length} · {open.by}</span>
+            <button className="btn ghost sm" style={{ color: "var(--paper)", borderColor: "var(--paper)" }} onClick={() => setOpenIdx(null)}>Close</button>
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/api/photos/file?id=${encodeURIComponent(open.id)}`} alt="" style={{ flex: 1, minHeight: 0, objectFit: "contain", width: "100%" }} onClick={(e) => e.stopPropagation()} />
-          <div className="row" style={{ padding: 16 }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ flex: 1, minHeight: 0, position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img key={open.id} src={`/api/photos/file?id=${encodeURIComponent(open.id)}`} alt="" style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }} />
+            {openIdx > 0 && (
+              <button aria-label="Previous" onClick={() => setOpenIdx(openIdx - 1)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "25%", background: "none", border: 0, color: "transparent" }} />
+            )}
+            {openIdx < photos.length - 1 && (
+              <button aria-label="Next" onClick={() => setOpenIdx(openIdx + 1)} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "25%", background: "none", border: 0, color: "transparent" }} />
+            )}
+          </div>
+          <p className="small" style={{ margin: 0, textAlign: "center", opacity: 0.6 }}>Swipe for more · swipe down to close</p>
+          <div className="row" style={{ padding: 16 }}>
             <button className="btn paper" onClick={() => save(open)} disabled={saving}>{saving ? "…" : "Save to camera roll"}</button>
             {(admin || open.guestId === me) && <button className="btn danger" onClick={() => remove(open)}>Remove</button>}
           </div>
