@@ -43,6 +43,11 @@ export default async function RunSheet() {
             Redis isn&apos;t connected, so nothing is being saved permanently. In Vercel → Storage, add Upstash Redis to this project and redeploy.
           </p>
         )}
+        {cfg.flags.winnersRevealed && (
+          <p className="err" style={{ border: "1.5px solid #b3261e", padding: 10 }}>
+            Reveal winners is ON, so guests see the winners list instead of the ballot. Turn it off below until you&apos;ve announced them.
+          </p>
+        )}
         <div className="grid3">
           <div className="stat"><span className="eyebrow">Guests</span><b>{guests.length}</b></div>
           <div className="stat"><span className="eyebrow">RSVP yes / no</span><b>{yes}<span style={{ fontSize: 18, color: "var(--muted)" }}> / {no}</span></b></div>

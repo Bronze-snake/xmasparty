@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const cfg = await getConfig();
   if (!admin && (!g || !cfg.flags.photos)) return NextResponse.json({ error: "unauthorised" }, { status: 401 });
   const { url, source } = (await req.json().catch(() => ({}))) as { url?: string; source?: "guest" | "camera" };
-  if (!url || !/^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(url)) {
+  if (!url || !/^https:\/\/[a-z0-9-]+\.(public|private)\.blob\.vercel-storage\.com\//i.test(url)) {
     return NextResponse.json({ error: "bad url" }, { status: 400 });
   }
   const p = await addPhoto({
@@ -38,7 +38,7 @@ export async function DELETE(req: Request) {
   if (!admin && (!g || p.guestId !== g.id)) return NextResponse.json({ error: "unauthorised" }, { status: 401 });
   await removePhoto(id);
   try {
-    await del(p.url, { token: blobToken() });
+    await del(p.url, { token: blobToken(), access: "private" } as never);
   } catch {}
   return NextResponse.json({ ok: true });
 }

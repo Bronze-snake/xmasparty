@@ -271,7 +271,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
             {photos.map((p) => (
               <Link key={p.id} href="/photos">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt="" loading="lazy" />
+                <img src={`/api/photos/file?id=${encodeURIComponent(p.id)}`} alt="" loading="lazy" />
               </Link>
             ))}
           </div>

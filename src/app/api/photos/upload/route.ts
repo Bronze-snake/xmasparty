@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   if (file.size > 4 * 1024 * 1024) return NextResponse.json({ error: "Photo too large" }, { status: 413 });
   try {
     const name = `party/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-    const res = await put(name, file, { access: "public", contentType: file.type || "image/jpeg", token: blobToken() });
+    const res = await put(name, file, { access: "private", contentType: file.type || "image/jpeg", token: blobToken() });
     const photo = await addPhoto({
       url: res.url,
       by: admin && !g ? "Vintage cams" : g ? `${g.first} ${g.last.slice(0, 1)}.` : "Organisers",

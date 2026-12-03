@@ -66,7 +66,7 @@ export function Gallery({ canUpload, source = "guest" }: { canUpload: boolean; s
   async function save(p: Photo) {
     setSaving(true);
     try {
-      const r = await fetch(`/api/photos/file?id=${encodeURIComponent(p.id)}`);
+      const r = await fetch(`/api/photos/file?id=${encodeURIComponent(p.id)}&dl=1`);
       const blob = await r.blob();
       const file = new File([blob], `bronze-snake-party-${p.id}.jpg`, { type: blob.type || "image/jpeg" });
       const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
@@ -109,7 +109,7 @@ export function Gallery({ canUpload, source = "guest" }: { canUpload: boolean; s
         {photos.map((p) => (
           <div key={p.id} onClick={() => setOpen(p)} role="button" tabIndex={0} style={{ cursor: "pointer" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt="" loading="lazy" />
+            <img src={`/api/photos/file?id=${encodeURIComponent(p.id)}`} alt="" loading="lazy" />
           </div>
         ))}
       </div>
@@ -120,7 +120,7 @@ export function Gallery({ canUpload, source = "guest" }: { canUpload: boolean; s
             <button className="btn ghost sm" style={{ color: "var(--paper)", borderColor: "var(--paper)" }} onClick={() => setOpen(null)}>Close</button>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={open.url} alt="" style={{ flex: 1, minHeight: 0, objectFit: "contain", width: "100%" }} onClick={(e) => e.stopPropagation()} />
+          <img src={`/api/photos/file?id=${encodeURIComponent(open.id)}`} alt="" style={{ flex: 1, minHeight: 0, objectFit: "contain", width: "100%" }} onClick={(e) => e.stopPropagation()} />
           <div className="row" style={{ padding: 16 }} onClick={(e) => e.stopPropagation()}>
             <button className="btn paper" onClick={() => save(open)} disabled={saving}>{saving ? "…" : "Save to camera roll"}</button>
             {(admin || open.guestId === me) && <button className="btn danger" onClick={() => remove(open)}>Remove</button>}
