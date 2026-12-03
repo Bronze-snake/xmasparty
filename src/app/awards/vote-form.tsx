@@ -49,6 +49,7 @@ export function VoteForm({ awards, ballot, mine, selfId }: { awards: Award[]; ba
               <span>
                 <span className="eyebrow">{String(i + 1).padStart(2, "0")}</span>
                 <div style={{ fontWeight: 700, fontSize: 16, lineHeight: 1.25 }}>{a.title}</div>
+                {a.description && <div className="small muted" style={{ marginTop: 2, lineHeight: 1.35 }}>{a.description}</div>}
                 <div className="small" style={{ color: chosen ? "var(--ink)" : "var(--muted)", marginTop: 2 }}>
                   {chosen ? `✓ ${chosen}` : "Tap to vote"}
                 </div>

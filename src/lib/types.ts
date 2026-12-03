@@ -56,7 +56,7 @@ export type ChatMessage = {
   at: string;
 };
 
-export type Award = { id: string; title: string };
+export type Award = { id: string; title: string; description?: string };
 
 export type Clue = { id: string; text: string; releasedAt: string | null; order: number };
 

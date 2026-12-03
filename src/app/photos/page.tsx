@@ -15,9 +15,11 @@ export default async function PhotosPage() {
     <main className="shell">
       <Topbar cfg={cfg} right={<Back />} />
       <section className="section" style={{ borderBottom: 0, paddingBottom: 12 }}>
-        <h1 className="display">Party photos</h1>
+        <h1 className="display" style={{ fontSize: 24 }}>Add your photos</h1>
         <p className="muted small" style={{ margin: 0 }}>
-          {open ? "Grab a camera, take a few shots, pass it on. Phone pics go here too." : "The gallery opens on the night. Photos from the vintage cams land here after."}
+          {open
+            ? "We have 3 screenless digital cameras around the room. Grab one, take some shots and pass it on. They'll be uploaded here through the night, along with anything you add from your phone. Smile, or be prepared for everyone to see the regrettable ones."
+            : "The gallery opens on the night. We have 3 screenless digital cameras around the room; their shots land here too."}
         </p>
         {cfg.dropboxUrl && cfg.stage === "after" && (
           <a href={cfg.dropboxUrl} target="_blank" rel="noreferrer" className="small" style={{ fontWeight: 600 }}>Full camera roll on Dropbox →</a>

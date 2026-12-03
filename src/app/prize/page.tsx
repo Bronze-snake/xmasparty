@@ -20,15 +20,18 @@ export default async function PrizePage() {
       <Topbar cfg={cfg} right={<Back />} />
       <section className="section dark">
         <span className="eyebrow">{cfg.prize.closed ? "Hunt over" : live ? "The hunt is on" : "Classified"}</span>
-        <h1 className="display">{cfg.prize.closed ? "Someone found it." : "Something's hidden in the venue"}</h1>
+        <h1 className="display" style={{ fontSize: 24 }}>{cfg.prize.closed ? "Someone found it" : "Something's hidden in the venue"}</h1>
         {cfg.prize.closed ? (
           <p style={{ margin: 0, color: "#c9d3bf" }}>
             {cfg.prize.foundBy || "A legend"} found it{cfg.prize.foundAt ? ` at ${time(cfg.prize.foundAt)}` : ""}. Better luck next year.
           </p>
         ) : (
-          <p style={{ margin: 0, color: "#c9d3bf" }}>
-            Clues drop one at a time. First to find it and show Anth or Dylan keeps it. No digging through bins.
+          <p style={{ margin: 0, color: "#c9d3bf", lineHeight: 1.5 }}>
+            Clues drop one at a time until someone finds it. Once you find it, let Dylan know. No digging through bins.
           </p>
+        )}
+        {!cfg.prize.closed && (
+          <p className="eyebrow" style={{ margin: 0, color: "#fff" }}>Good luck!</p>
         )}
       </section>
       {live && (cfg.prize.title || cfg.prize.imageUrl) && (
@@ -44,7 +47,7 @@ export default async function PrizePage() {
       )}
       <section className="section" style={{ borderBottom: 0, flex: 1 }}>
         <h2 className="display">Clues</h2>
-        {!live && <p className="notice">Clues unlock on the night. This page will update by itself.</p>}
+        {!live && <p className="notice">Clues to come. Turn on your notifications on the home screen and this page will update by itself.</p>}
         {live && clues.length === 0 && <p className="notice">No clues loaded yet. Stay close to your phone.</p>}
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {clues.map((c, i) =>
@@ -63,7 +66,7 @@ export default async function PrizePage() {
             ),
           )}
         </div>
-        {live && released.length > 0 && !cfg.prize.closed && <p className="muted small" style={{ margin: 0 }}>Found it? Don&apos;t post it in the chat, go find Anth or Dylan.</p>}
+        {live && released.length > 0 && !cfg.prize.closed && <p className="muted small" style={{ margin: 0 }}>Found it? Don&apos;t post it in the chat, go and find Dylan.</p>}
       </section>
       <Footer cfg={cfg} />
     </main>

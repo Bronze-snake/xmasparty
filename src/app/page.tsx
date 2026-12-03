@@ -6,6 +6,7 @@ import { Arrow, Footer, Topbar } from "@/components/chrome";
 import { checkInAction, rsvpAction } from "./actions";
 import { Countdown } from "@/components/countdown";
 import { time } from "@/lib/format";
+import { PushOptIn } from "@/components/push-opt-in";
 
 export const dynamic = "force-dynamic";
 
@@ -73,9 +74,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
           </p>
           <ol className="list" style={{ margin: 0, padding: 0, listStyle: "none" }}>
             {awards.map((a, i) => (
-              <li key={a.id} style={{ justifyContent: "flex-start", gap: 14, fontWeight: 500 }}>
-                <span style={{ fontWeight: 700, color: "var(--silver-dark)", width: 22 }}>{String(i + 1).padStart(2, "0")}</span>
-                {a.title}
+              <li key={a.id} style={{ justifyContent: "flex-start", gap: 14, fontWeight: 500, alignItems: "flex-start" }}>
+                <span style={{ fontWeight: 700, color: "var(--silver-dark)", width: 22, flex: "none" }}>{String(i + 1).padStart(2, "0")}</span>
+                <span><div>{a.title}</div>{a.description && <div className="small muted">{a.description}</div>}</span>
               </li>
             ))}
           </ol>
@@ -158,18 +159,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
                 Go on then, {guest.first}
               </h1>
             </section>
-            <section className="section" style={{ borderBottom: 0, gap: 10, paddingTop: 10 }}>
+            <section className="section" style={{ borderBottom: 0, paddingTop: 6, gap: 12 }}>
+              <p style={{ margin: 0, fontWeight: 700, fontSize: 15, lineHeight: 1.4 }}>Welcome to the Bronze Snake End of Year Christmas Party 2026.</p>
+              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>Grab a drink and get ready for a night of games, prizes and good company.</p>
+              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>
+                Kick things off with our exclusive Bronze Snake cocktail, cast your votes to help your teammates win an award, and check the Find the Prize tab for clues and a chance to win big. Keep an eye out for Dylan doing the rounds with the Lucky Dip, and grab a recovery kit on your way out. Mingle, have a laugh and ENJOY the night!
+              </p>
+              <p className="small" style={{ margin: 0, fontWeight: 600, fontStyle: "italic" }}>Save this website to your home screen and turn on notifications so you know when a clue drops.</p>
+              <PushOptIn fullWidth />
+            </section>
+            <section className="section" style={{ borderBottom: 0, gap: 10, paddingTop: 6 }}>
               <Link href="/awards" className="tile dark">
                 <span>
                   <div className="t">Cast your votes</div>
-                  <div className="s">{f.voting ? `${voted} of ${awards.length} awards done` : "Opens soon"}</div>
-                </span>
-                <Arrow />
-              </Link>
-              <Link href="/photos" className="tile">
-                <span>
-                  <div className="t">Add your photos</div>
-                  <div className="s">{f.photos ? `${photos.length} shots so far · add yours` : "Opens soon"}</div>
+                  <div className="s">{f.voting ? `${voted} of ${awards.length} awards done` : `${awards.length} awards · voting opens soon`}</div>
                 </span>
                 <Arrow />
               </Link>
@@ -177,40 +180,41 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
                 <span>
                   <div className="t">Find the prize</div>
                   <div className="s">
-                    {cfg.prize.closed ? "Found!" : f.prize ? `Clue ${released} of ${clues.length} is out` : "Not yet…"}
+                    {cfg.prize.closed ? "Found!" : released > 0 ? `Clue ${released} of ${clues.length} is out` : "Clues to come · turn on your notifications"}
                   </div>
                 </span>
                 <Arrow />
               </Link>
-            </section>
-            <section className="section" style={{ borderBottom: 0, gap: 10, paddingTop: 0 }}>
-              {f.chat && (
-                <Link href="/chat" className="tile">
-                  <span>
-                    <div className="t">Join the chat</div>
-                    <div className="s">{chatCount > 0 ? `${chatCount} messages · get amongst it` : "Say something first"}</div>
-                  </span>
-                  <Arrow />
-                </Link>
-              )}
-              {f.cocktail && (
-                <Link href="/drink" className="tile dark">
-                  <span>
-                    <div className="t">Grab the drink</div>
-                    <div className="s">{cfg.cocktail.name} · custom made for you</div>
-                  </span>
-                  <Arrow />
-                </Link>
-              )}
               {f.luckydip && (
-                <Link href="/luckydip" className="tile silver">
+                <Link href="/luckydip" className="tile">
                   <span>
-                    <div className="t">Try your luck</div>
-                    <div className="s">Lucky dip · one go each</div>
+                    <div className="t">Lucky dip</div>
+                    <div className="s">Try your luck · one go each</div>
                   </span>
                   <Arrow />
                 </Link>
               )}
+              <Link href="/photos" className="tile dark">
+                <span>
+                  <div className="t">Add your photos</div>
+                  <div className="s">{f.photos ? `${photos.length} shots so far · add yours` : "Opens soon"}</div>
+                </span>
+                <Arrow />
+              </Link>
+              <div className="grid2">
+                {f.chat && (
+                  <Link href="/chat" className="tile" style={{ flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 6, padding: "16px 14px", minHeight: 110 }}>
+                    <div className="t" style={{ fontSize: 15 }}>Join the chat</div>
+                    <div className="s" style={{ marginTop: 0 }}>{chatCount} {chatCount === 1 ? "message" : "messages"}</div>
+                  </Link>
+                )}
+                {f.cocktail && (
+                  <Link href="/drink" className="tile silver" style={{ flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 6, padding: "16px 14px", minHeight: 110 }}>
+                    <div className="t" style={{ fontSize: 15 }}>Grab the drink</div>
+                    <div className="s" style={{ marginTop: 0 }}>The Bronze Snake Cocktail · custom made for you</div>
+                  </Link>
+                )}
+              </div>
               {f.recovery && (
                 <Link href="/recovery" className="tile">
                   <span>
@@ -220,13 +224,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
                   <Arrow />
                 </Link>
               )}
-              <Link href="/announcements" className="tile dark">
-                <span>
-                  <div className="t">Get the updates</div>
-                  <div className="s">{ann[0] ? `Latest ${time(ann[0].at)} · turn on alerts` : "Clues and news land here · turn on alerts"}</div>
-                </span>
-                <Arrow />
-              </Link>
             </section>
           </>
         )}

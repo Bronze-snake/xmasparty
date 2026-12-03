@@ -17,12 +17,14 @@ const K = {
 };
 
 export const DEFAULT_AWARDS: Award[] = [
-  { id: "best-dressed", title: "Best dressed" },
-  { id: "life-of-party", title: "Life of the party" },
-  { id: "bush", title: "Most likely to end up in a bush outside the venue" },
-  { id: "every-photo", title: "Most likely to be in every photo" },
-  { id: "dnm", title: "Most likely to start the deep and meaningfuls" },
-  { id: "food", title: "Most likely to disappear and reappear with food" },
+  { id: "best-dressed", title: "Best Dressed", description: "They understood the assignment and truly put in the effort." },
+  { id: "life-of-party", title: "Life of the Party", description: "The person bringing the energy and keeping the party alive." },
+  { id: "hangover-hotline", title: "The Hangover Hotline", description: "Most likely to call in sick from tonight's efforts." },
+  { id: "bush-survivor", title: "The Bush Survivor", description: "Most likely to end up in a bush outside the venue." },
+  { id: "social-butterfly", title: "The Social Butterfly", description: "They've mingled with everyone and made the whole room their best friend." },
+  { id: "funniest", title: "Funniest Team Member", description: "The person that always keeps the team laughing." },
+  { id: "main-character", title: "Main Character of the Night", description: "Every party needs a lead role, and tonight's belongs to them." },
+  { id: "icon", title: "The Bronze Snake Icon Award", description: "The ultimate Bronze Snake personality. Unmistakable, unforgettable and completely themselves. Brings 100% every time." },
 ];
 
 export const DEFAULT_CONFIG: EventConfig = {
@@ -50,7 +52,7 @@ export const DEFAULT_CONFIG: EventConfig = {
     requirePin: false,
     ballot: "all",
   },
-  cocktail: { name: "The Bronze Snake Cocktail", ingredients: "Elderflower Liqueur\nProsecco\nSoda", imageUrl: "", blurb: "Custom made for you." },
+  cocktail: { name: "The Bronze Snake", ingredients: "Elderflower Liqueur\nProsecco\nSoda", imageUrl: "", blurb: "Custom made for you." },
   recovery: { blurb: "Water, snacks and a little something for the morning after.", items: "", limitPerGuest: 1 },
   luckydip: { blurb: "", prizes: "" },
   prize: { title: "", description: "", imageUrl: "", foundBy: "", foundAt: "", closed: false },
@@ -131,8 +133,12 @@ export async function deleteChat(id: string) {
 }
 
 // ---- Awards & votes ----
+const OLD_DEFAULT_IDS = ["best-dressed", "life-of-party", "bush", "every-photo", "dnm", "food"];
 export async function getAwards(): Promise<Award[]> {
-  return (await kv().get<Award[]>(K.awards)) || DEFAULT_AWARDS;
+  const stored = await kv().get<Award[]>(K.awards);
+  if (!stored) return DEFAULT_AWARDS;
+  const isOld = stored.length === 6 && stored.every((a) => OLD_DEFAULT_IDS.includes(a.id));
+  return isOld ? DEFAULT_AWARDS : stored;
 }
 export async function saveAwards(a: Award[]) {
   await kv().set(K.awards, a);

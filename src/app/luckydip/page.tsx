@@ -18,8 +18,8 @@ export default async function LuckyDipPage() {
       <Topbar cfg={cfg} right={<Back />} />
       <section className="section dark">
         <span className="eyebrow">One go each</span>
-        <h1 className="display">Lucky dip</h1>
-        <p style={{ margin: 0, color: "#c9d3bf" }}>{cfg.luckydip.blurb || "Tap the button. Get what you get. No swaps."}</p>
+        <h1 className="display" style={{ fontSize: 24 }}>Lucky dip</h1>
+        <p style={{ margin: 0, color: "#c9d3bf", lineHeight: 1.5 }}>{cfg.luckydip.blurb || "Dylan will be walking around the room with your chance to win a prize. Chances are limited, so align your chakras."}</p>
       </section>
       <section className="section" style={{ borderBottom: 0, flex: 1 }}>
         {mine ? (

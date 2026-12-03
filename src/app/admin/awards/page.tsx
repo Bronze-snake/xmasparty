@@ -1,6 +1,6 @@
 import { requireAdminPage } from "../guard";
 import { getAwards, getConfig, getVotes, listGuests } from "@/lib/data";
-import { saveAwardsAction, toggleFlagAction } from "../actions";
+import { resetAwardsAction, saveAwardsAction, toggleFlagAction } from "../actions";
 import { AutoRefresh } from "@/components/auto-refresh";
 
 export default async function AwardsAdmin() {
@@ -63,10 +63,11 @@ export default async function AwardsAdmin() {
       <section className="section" style={{ borderBottom: 0 }}>
         <h2 className="display">Edit categories</h2>
         <form action={saveAwardsAction} className="field">
-          <p className="muted small" style={{ margin: 0 }}>One per line. Renaming a category resets its votes, so settle these before voting opens.</p>
-          <textarea name="awards" className="input" rows={8} defaultValue={awards.map((a) => a.title).join("\n")} />
+          <p className="muted small" style={{ margin: 0 }}>One per line as <code>Title - description</code>. Renaming a category resets its votes, so settle these before voting opens.</p>
+          <textarea name="awards" className="input" rows={10} defaultValue={awards.map((a) => (a.description ? `${a.title} - ${a.description}` : a.title)).join("\n")} />
           <button className="btn sm">Save categories</button>
         </form>
+        <form action={resetAwardsAction}><button className="btn ghost sm">Reset to the 8 defaults</button></form>
       </section>
     </>
   );

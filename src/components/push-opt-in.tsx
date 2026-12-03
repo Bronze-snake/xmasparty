@@ -10,7 +10,7 @@ function b64ToU8(b64: string) {
   return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
 }
 
-export function PushOptIn() {
+export function PushOptIn({ fullWidth = false }: { fullWidth?: boolean }) {
   const [st, setSt] = useState<State>("checking");
   const [busy, setBusy] = useState(false);
 
@@ -60,13 +60,15 @@ export function PushOptIn() {
   if (st === "checking") return null;
   if (st === "on")
     return (
-      <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderColor: "var(--ink)" }}>
         <span className="small" style={{ fontWeight: 600 }}>✓ You&apos;ll get a buzz when a clue drops</span>
         <button className="btn ghost sm" onClick={disable} disabled={busy}>Turn off</button>
       </div>
     );
   if (st === "off")
-    return (
+    return fullWidth ? (
+      <button className="btn" onClick={enable} disabled={busy}>{busy ? "…" : "Turn on notifications"}</button>
+    ) : (
       <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
         <span className="small">Want a buzz when a clue drops?</span>
         <button className="btn sm" onClick={enable} disabled={busy}>{busy ? "…" : "Notify me"}</button>

@@ -177,11 +177,22 @@ export async function saveAwardsAction(fd: FormData) {
   await guard();
   const lines = s(fd, "awards").split("\n").map((l) => l.trim()).filter(Boolean);
   const cur = await getAwards();
-  const awards: Award[] = lines.map((title) => {
+  const awards: Award[] = lines.map((line) => {
+    const [rawTitle, ...rest] = line.split(/\s+[-–—]\s+/);
+    const title = rawTitle.trim();
+    const description = rest.join(" - ").trim() || undefined;
     const same = cur.find((a) => a.title === title);
-    return same || { id: title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || `a${Date.now()}`, title };
+    const id = same?.id || title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || `a${Date.now()}`;
+    return { id, title, description };
   });
   await saveAwards(awards);
+  revalidatePath("/", "layout");
+}
+
+export async function resetAwardsAction() {
+  await guard();
+  const { DEFAULT_AWARDS } = await import("@/lib/data");
+  await saveAwards(DEFAULT_AWARDS);
   revalidatePath("/", "layout");
 }
 

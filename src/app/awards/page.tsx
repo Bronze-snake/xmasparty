@@ -58,9 +58,9 @@ export default async function AwardsPage() {
           <p className="muted" style={{ margin: 0 }}>Anth and Dylan will open voting on the night. Here&apos;s what you&apos;re voting on.</p>
           <ol className="list" style={{ margin: 0, padding: 0, listStyle: "none" }}>
             {awards.map((a, i) => (
-              <li key={a.id} style={{ justifyContent: "flex-start", gap: 14, fontWeight: 500 }}>
-                <span style={{ fontWeight: 700, color: "var(--silver-dark)", width: 22 }}>{String(i + 1).padStart(2, "0")}</span>
-                {a.title}
+              <li key={a.id} style={{ justifyContent: "flex-start", gap: 14, fontWeight: 500, alignItems: "flex-start" }}>
+                <span style={{ fontWeight: 700, color: "var(--silver-dark)", width: 22, flex: "none" }}>{String(i + 1).padStart(2, "0")}</span>
+                <span><div>{a.title}</div>{a.description && <div className="small muted">{a.description}</div>}</span>
               </li>
             ))}
           </ol>
@@ -81,8 +81,9 @@ export default async function AwardsPage() {
     <main className="shell">
       <Topbar cfg={cfg} right={<Back />} />
       <section className="section" style={{ borderBottom: 0, paddingBottom: 0 }}>
-        <span className="eyebrow">One vote per award · you can change it until voting closes</span>
-        <h1 className="display">Best of the Night</h1>
+        <span className="eyebrow">Best of the Night</span>
+        <h1 className="display" style={{ fontSize: 24 }}>Cast your votes</h1>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>Vote for who you think is most deserving. Pick from anyone here tonight, one vote per award, and you can change your mind until voting closes. Winners will be announced through the night.</p>
       </section>
       <VoteForm awards={awards} ballot={ballot} mine={mine} selfId={g.id} />
       <Footer cfg={cfg} />
