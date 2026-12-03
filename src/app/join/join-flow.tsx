@@ -106,7 +106,7 @@ export function JoinFlow({ eventName }: { eventName: string }) {
           <div>
             <p className="eyebrow">{requirePin ? "Step 2 of 3" : "Last step"}</p>
             <h1 className="display" style={{ fontSize: 24 }}>
-              Which one are you?
+              Who are you?
             </h1>
           </div>
           <input
