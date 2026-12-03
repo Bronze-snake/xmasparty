@@ -132,8 +132,8 @@ export const DEFAULT_CONFIG: EventConfig = {
   timeLabel: "7–11pm",
   startsAt: "2026-12-05T19:00:00+11:00",
   venue: "Kiki's Tavern",
-  address: "",
-  mapUrl: "",
+  address: "159 Domain Rd, South Yarra VIC 3141",
+  mapUrl: "https://maps.google.com/?q=159+Domain+Rd,+South+Yarra+VIC+3141",
   dressCode: "",
   partyCode: "SNAKE26",
   stage: "before",
@@ -162,6 +162,7 @@ export async function getConfig(): Promise<EventConfig> {
   const c = await cached("config", 5000, () => kv().get<Partial<EventConfig>>(K.config));
   const merged = { ...DEFAULT_CONFIG, ...(c || {}), flags: { ...DEFAULT_CONFIG.flags, ...((c && c.flags) || {}) } };
   if (!merged.cocktail?.name) merged.cocktail = DEFAULT_CONFIG.cocktail;
+  for (const k of ["venue", "address", "mapUrl"] as const) if (!merged[k]) merged[k] = DEFAULT_CONFIG[k];
   return merged;
 }
 

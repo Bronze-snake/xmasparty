@@ -1,6 +1,6 @@
 import { requireAdminPage } from "../guard";
 import { getConfig, listChat } from "@/lib/data";
-import { deleteChatAction, toggleFlagAction } from "../actions";
+import { clearChatAction, deleteChatAction, toggleFlagAction } from "../actions";
 import { time } from "@/lib/format";
 import { AutoRefresh } from "@/components/auto-refresh";
 
@@ -12,10 +12,17 @@ export default async function ChatAdmin() {
       <AutoRefresh seconds={12} />
       <section className="section">
         <h1 className="display" style={{ fontSize: 36 }}>Chat · {msgs.length}</h1>
-        <form action={toggleFlagAction}>
-          <input type="hidden" name="key" value="chat" />
-          <button className={`btn ${cfg.flags.chat ? "danger ghost" : ""}`} style={{ width: "auto" }}>{cfg.flags.chat ? "Close chat (read-only)" : "Open chat"}</button>
-        </form>
+        <div className="row">
+          <form action={toggleFlagAction}>
+            <input type="hidden" name="key" value="chat" />
+            <button className={`btn ${cfg.flags.chat ? "danger ghost" : ""}`} style={{ width: "auto" }}>{cfg.flags.chat ? "Close chat (read-only)" : "Open chat"}</button>
+          </form>
+          {msgs.length > 0 && (
+            <form action={clearChatAction}>
+              <button className="btn danger" style={{ width: "auto" }}>Delete all {msgs.length} messages</button>
+            </form>
+          )}
+        </div>
       </section>
       <section className="section" style={{ borderBottom: 0 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

@@ -133,10 +133,8 @@ export async function uploadGuestsAction(fd: FormData) {
 
 export async function importBundledGuestsAction() {
   await guard();
-  const { readFile } = await import("fs/promises");
-  const { join } = await import("path");
-  const text = await readFile(join(process.cwd(), "docs", "guests-rsvp-2026.csv"), "utf8");
-  const rows = parseCsv(text);
+  const { RSVP_GUESTS } = await import("@/lib/guest-list");
+  const rows = RSVP_GUESTS;
   const existing = await listGuests();
   const key = (f: string, l: string) => `${f} ${l}`.toLowerCase();
   const have = new Set(existing.map((g) => key(g.first, g.last)));
@@ -207,6 +205,14 @@ export async function deleteChatAction(fd: FormData) {
   await guard();
   await deleteChat(s(fd, "id"));
   revalidatePath("/admin/chat");
+}
+
+export async function clearChatAction() {
+  await guard();
+  const { listChat } = await import("@/lib/data");
+  const all = await listChat(5000);
+  for (const m of all) await deleteChat(m.id);
+  revalidatePath("/", "layout");
 }
 
 // ---- Awards ----

@@ -55,7 +55,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
           <div className="list">
             <Row k="Venue" v={cfg.venue || "Coming soon"} />
             <Row k="Address" v={cfg.address || "Coming soon"} />
-            <Row k="Dress code" v={cfg.dressCode || "Coming soon"} />
+            {cfg.dressCode && <Row k="Dress code" v={cfg.dressCode} />}
           </div>
           {cfg.mapUrl && (
             <a className="btn ghost" href={cfg.mapUrl} target="_blank" rel="noreferrer">
@@ -65,21 +65,38 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
         </section>
 
         <section className="section">
-          <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
-            <h2 className="display">Best of the Night</h2>
-            <span className="pill">Opens on the night</span>
+          <details>
+            <summary style={{ cursor: "pointer", listStyle: "none", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+              <span>
+                <h2 className="display">Best of the Night</h2>
+                <span className="muted small">{awards.length} awards · Bronze Snake vouchers for the winners · tap to see them</span>
+              </span>
+              <span className="pill">Opens on the night</span>
+            </summary>
+            <ol className="list" style={{ margin: "14px 0 0", padding: 0, listStyle: "none" }}>
+              {awards.map((a, i) => (
+                <li key={a.id} style={{ justifyContent: "flex-start", gap: 14, fontWeight: 500, alignItems: "flex-start" }}>
+                  <span style={{ fontWeight: 700, color: "var(--silver-dark)", width: 22, flex: "none" }}>{String(i + 1).padStart(2, "0")}</span>
+                  <span><div>{a.title}</div>{a.description && <div className="small muted">{a.description}</div>}</span>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </section>
+
+        <section className="section">
+          <div className="grid2">
+            <div className="card" style={{ borderColor: "var(--ink)", display: "flex", flexDirection: "column", gap: 6 }}>
+              <span className="eyebrow">Guess who 🐍</span>
+              <b style={{ fontSize: 15, lineHeight: 1.3 }}>20 clues, 20 team members</b>
+              <span className="small muted">Be quick to mingle. The more people you talk to, the more you&apos;ll get right.</span>
+            </div>
+            <div className="card" style={{ background: "var(--silver)", borderColor: "var(--silver)", display: "flex", flexDirection: "column", gap: 6 }}>
+              <span className="eyebrow" style={{ color: "var(--ink)" }}>Signature cocktail</span>
+              <b style={{ fontSize: 15, lineHeight: 1.3 }}>{cfg.cocktail.name}</b>
+              <span className="small" style={{ color: "var(--muted)" }}>Custom made for you. Ask for it at the bar when you walk in.</span>
+            </div>
           </div>
-          <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-            {awards.length} awards. Bronze Snake vouchers for the winners. Start campaigning.
-          </p>
-          <ol className="list" style={{ margin: 0, padding: 0, listStyle: "none" }}>
-            {awards.map((a, i) => (
-              <li key={a.id} style={{ justifyContent: "flex-start", gap: 14, fontWeight: 500, alignItems: "flex-start" }}>
-                <span style={{ fontWeight: 700, color: "var(--silver-dark)", width: 22, flex: "none" }}>{String(i + 1).padStart(2, "0")}</span>
-                <span><div>{a.title}</div>{a.description && <div className="small muted">{a.description}</div>}</span>
-              </li>
-            ))}
-          </ol>
         </section>
 
         <section className="section dark" style={{ margin: 20, textAlign: "center", alignItems: "center" }}>
@@ -160,9 +177,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
               </h1>
             </section>
             <section className="section" style={{ borderBottom: 0, paddingTop: 6, gap: 12 }}>
-              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>
-                Kick things off with our exclusive Bronze Snake cocktail, cast your votes to help your teammates win an award, and check the Find the Prize tab for clues and a chance to win big. Keep an eye out for Dylan doing the rounds with the Lucky Dip, and grab a recovery kit on your way out. Mingle, have a laugh and ENJOY the night!
-              </p>
               <PushOptIn fullWidth />
             </section>
             <section className="section" style={{ borderBottom: 0, gap: 10, paddingTop: 6 }}>
