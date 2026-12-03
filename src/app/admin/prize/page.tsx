@@ -80,7 +80,7 @@ export default async function PrizeAdmin() {
         <form action={postAnnouncementAction} className="field">
           <input name="text" className="input" placeholder="e.g. Welcome drinks are at the bar for the next 20 min" required maxLength={200} />
           <label className="small" style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <input type="checkbox" name="push" /> Also send a phone notification
+            <input type="checkbox" name="push" defaultChecked /> Also send a phone notification
           </label>
           <button className="btn sm">Post</button>
         </form>
