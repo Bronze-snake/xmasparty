@@ -62,6 +62,30 @@ export function Gallery({ canUpload, source = "guest" }: { canUpload: boolean; s
     await load();
   }
 
+  const [saving, setSaving] = useState(false);
+  async function save(p: Photo) {
+    setSaving(true);
+    try {
+      const r = await fetch(`/api/photos/file?id=${encodeURIComponent(p.id)}`);
+      const blob = await r.blob();
+      const file = new File([blob], `bronze-snake-party-${p.id}.jpg`, { type: blob.type || "image/jpeg" });
+      const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+      if (nav.share && nav.canShare && nav.canShare({ files: [file] })) {
+        await nav.share({ files: [file] });
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      }
+    } catch {
+      /* user cancelled the share sheet */
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function remove(p: Photo) {
     if (!confirm("Remove this photo?")) return;
     await fetch("/api/photos", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: p.id }) });
@@ -98,7 +122,7 @@ export function Gallery({ canUpload, source = "guest" }: { canUpload: boolean; s
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={open.url} alt="" style={{ flex: 1, minHeight: 0, objectFit: "contain", width: "100%" }} onClick={(e) => e.stopPropagation()} />
           <div className="row" style={{ padding: 16 }} onClick={(e) => e.stopPropagation()}>
-            <a className="btn paper" href={open.url} download target="_blank" rel="noreferrer">Save</a>
+            <button className="btn paper" onClick={() => save(open)} disabled={saving}>{saving ? "…" : "Save to camera roll"}</button>
             {(admin || open.guestId === me) && <button className="btn danger" onClick={() => remove(open)}>Remove</button>}
           </div>
         </div>

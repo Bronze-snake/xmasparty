@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentGuest } from "@/lib/auth";
-import { getAwards, getClues, getConfig, getVotes, listAnnouncements, listChat, listPhotos, myVotes } from "@/lib/data";
+import { getAwards, getClues, getConfig, listAnnouncements, listChat, listPhotos, myVotes, winnersByAward } from "@/lib/data";
 import { Arrow, Footer, Topbar } from "@/components/chrome";
 import { checkInAction, rsvpAction } from "./actions";
 import { Countdown } from "@/components/countdown";
@@ -114,10 +114,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
   }
 
   if (cfg.stage === "night") {
-    const [ann, clues, photos, votes, chat] = await Promise.all([listAnnouncements(1), getClues(), listPhotos(1000), myVotes(guest.id), listChat(1000)]);
+    const [ann, clues, photos, votes, chat, awards] = await Promise.all([listAnnouncements(1), getClues(), listPhotos(1000), myVotes(guest.id), listChat(1000), getAwards()]);
     const chatCount = chat.length;
     const released = clues.filter((c) => c.releasedAt).length;
-    const awards = await getAwards();
     const voted = Object.values(votes).filter(Boolean).length;
     return (
       <main className="shell">
@@ -231,7 +230,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
 
   // after
   const [photos, awards] = await Promise.all([listPhotos(6), getAwards()]);
-  const winners = f.winnersRevealed ? await winnersFor(awards) : null;
+  const winners = f.winnersRevealed ? await winnersByAward() : null;
   return (
     <main className="shell">
       <Topbar cfg={cfg} />
@@ -283,24 +282,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
       <Footer cfg={cfg} left="This link stays live for your photos." />
     </main>
   );
-}
-
-async function winnersFor(awards: { id: string }[]) {
-  const { listGuests } = await import("@/lib/data");
-  const guests = await listGuests();
-  const name = (id: string) => {
-    const g = guests.find((x) => x.id === id);
-    return g ? `${g.first} ${g.last}` : "";
-  };
-  const out: Record<string, string> = {};
-  for (const a of awards) {
-    const v = await getVotes(a.id);
-    const tally: Record<string, number> = {};
-    for (const c of Object.values(v)) tally[c] = (tally[c] || 0) + 1;
-    const top = Object.entries(tally).sort((x, y) => y[1] - x[1])[0];
-    out[a.id] = top ? name(top[0]) : "";
-  }
-  return out;
 }
 
 function Cell({ label, value, left }: { label: string; value: React.ReactNode; left?: boolean }) {

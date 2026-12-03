@@ -151,8 +151,26 @@ export async function getVotes(awardId: string) {
 }
 export async function myVotes(guestId: string) {
   const awards = await getAwards();
+  const vals = await Promise.all(awards.map((a) => kv().hget<string>(K.votes(a.id), guestId)));
   const out: Record<string, string | null> = {};
-  for (const a of awards) out[a.id] = await kv().hget<string>(K.votes(a.id), guestId);
+  awards.forEach((a, i) => (out[a.id] = vals[i]));
+  return out;
+}
+/** Winner name per award (most votes), computed in parallel. */
+export async function winnersByAward() {
+  const [awards, guests] = await Promise.all([getAwards(), listGuests()]);
+  const votes = await Promise.all(awards.map((a) => getVotes(a.id)));
+  const name = (id: string) => {
+    const g = guests.find((x) => x.id === id);
+    return g ? `${g.first} ${g.last}` : "";
+  };
+  const out: Record<string, string> = {};
+  awards.forEach((a, i) => {
+    const tally: Record<string, number> = {};
+    for (const c of Object.values(votes[i])) tally[c] = (tally[c] || 0) + 1;
+    const top = Object.entries(tally).sort((x, y) => y[1] - x[1])[0];
+    out[a.id] = top ? name(top[0]) : "";
+  });
   return out;
 }
 

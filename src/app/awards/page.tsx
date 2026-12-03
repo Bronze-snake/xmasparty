@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentGuest } from "@/lib/auth";
-import { getAwards, getConfig, getVotes, listGuests, myVotes } from "@/lib/data";
+import { getAwards, getConfig, listGuests, myVotes, winnersByAward } from "@/lib/data";
 import { Back, Footer, Topbar } from "@/components/chrome";
 import { VoteForm } from "./vote-form";
 
@@ -10,21 +10,12 @@ export const dynamic = "force-dynamic";
 export default async function AwardsPage() {
   const g = await currentGuest();
   if (!g) redirect("/join?next=/awards");
-  const cfg = await getConfig();
-  const awards = await getAwards();
+  const [cfg, awards] = await Promise.all([getConfig(), getAwards()]);
   const f = cfg.flags;
 
   if (f.winnersRevealed) {
-    const guests = await listGuests();
-    const rows = [];
-    for (const a of awards) {
-      const v = await getVotes(a.id);
-      const tally: Record<string, number> = {};
-      for (const c of Object.values(v)) tally[c] = (tally[c] || 0) + 1;
-      const top = Object.entries(tally).sort((x, y) => y[1] - x[1])[0];
-      const w = top ? guests.find((x) => x.id === top[0]) : null;
-      rows.push({ a, w: w ? `${w.first} ${w.last}` : "—" });
-    }
+    const winners = await winnersByAward();
+    const rows = awards.map((a) => ({ a, w: winners[a.id] || "—" }));
     return (
       <main className="shell">
         <Topbar cfg={cfg} right={<Back />} />
