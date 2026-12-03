@@ -1,6 +1,6 @@
 import { requireAdminPage } from "../guard";
 import { listGuests } from "@/lib/data";
-import { addGuestAction, guestOpAction, importBundledGuestsAction, uploadGuestsAction } from "../actions";
+import { addGuestAction, editGuestAction, guestOpAction, importBundledGuestsAction, uploadGuestsAction } from "../actions";
 import { time } from "@/lib/format";
 import { GuestTable } from "./guest-table";
 
@@ -44,12 +44,15 @@ export default async function GuestsAdmin({ searchParams }: { searchParams: Prom
           guests={guests.map((g) => ({
             id: g.id,
             name: `${g.first} ${g.last}`,
+            first: g.first,
+            last: g.last,
             team: g.team,
             rsvp: g.rsvp,
             checkedIn: g.checkedInAt ? time(g.checkedInAt) : null,
             hasPin: !!g.pinHash,
           }))}
           op={guestOpAction}
+          edit={editGuestAction}
         />
       </section>
     </>

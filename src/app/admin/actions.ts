@@ -200,6 +200,18 @@ export async function saveQuizAction(fd: FormData) {
   revalidatePath("/", "layout");
 }
 
+export async function editGuestAction(fd: FormData) {
+  await guard();
+  const g = await getGuest(s(fd, "id"));
+  if (!g) return;
+  const first = s(fd, "first"), last = s(fd, "last"), team = s(fd, "team");
+  if (first) g.first = first;
+  g.last = last;
+  g.team = team;
+  await saveGuest(g);
+  revalidatePath("/admin/guests");
+}
+
 // ---- Chat moderation ----
 export async function deleteChatAction(fd: FormData) {
   await guard();
