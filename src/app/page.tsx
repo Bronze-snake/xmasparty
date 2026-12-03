@@ -71,7 +71,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
                 <h2 className="display">Best of the Night</h2>
                 <span className="muted small">{awards.length} awards · Bronze Snake vouchers for the winners · tap to see them</span>
               </span>
-              <span className="pill">Opens on the night</span>
+              <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+                <span className="pill">Opens on the night</span>
+                <svg className="chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+              </span>
             </summary>
             <ol className="list" style={{ margin: "14px 0 0", padding: 0, listStyle: "none" }}>
               {awards.map((a, i) => (
