@@ -20,7 +20,7 @@ export function JoinFlow({ eventName }: { eventName: string }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (params.get("code")) void submitCode(params.get("code")!);
+    void submitCode(params.get("code") || "OPEN");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

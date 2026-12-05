@@ -63,7 +63,7 @@ export default async function AwardsPage() {
   }
 
   const [guests, mine] = await Promise.all([listGuests(), myVotes(g.id)]);
-  const ballot = (f.ballot === "checkedin" ? guests.filter((x) => x.checkedInAt) : guests).map((x) => ({
+  const ballot = guests.map((x) => ({
     id: x.id,
     name: `${x.first} ${x.last}`,
     team: x.team,

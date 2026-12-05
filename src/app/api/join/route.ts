@@ -4,11 +4,7 @@ import { checkPin, hashPin, setGuestSession } from "@/lib/auth";
 
 // GET /api/join?code=XXX  -> guest names for the picker (no PINs)
 export async function GET(req: Request) {
-  const code = new URL(req.url).searchParams.get("code") || "";
   const cfg = await getConfig();
-  if (code.trim().toUpperCase() !== cfg.partyCode.toUpperCase()) {
-    return NextResponse.json({ error: "Wrong party code" }, { status: 401 });
-  }
   const guests = await listGuests();
   return NextResponse.json({
     requirePin: cfg.flags.requirePin,
@@ -20,9 +16,6 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { code?: string; guestId?: string; pin?: string };
   const cfg = await getConfig();
-  if ((body.code || "").trim().toUpperCase() !== cfg.partyCode.toUpperCase()) {
-    return NextResponse.json({ error: "Wrong party code" }, { status: 401 });
-  }
   const g = body.guestId ? await getGuest(body.guestId) : null;
   if (!g) return NextResponse.json({ error: "Pick your name first" }, { status: 400 });
   if (!cfg.flags.requirePin) {

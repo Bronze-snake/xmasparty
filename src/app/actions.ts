@@ -43,7 +43,6 @@ export async function voteAction(formData: FormData) {
   if (!awards.some((a) => a.id === awardId)) return;
   const cand = await getGuest(candidateId);
   if (!cand) return;
-  if (cfg.flags.ballot === "checkedin" && !cand.checkedInAt) return;
   await castVote(awardId, g.id, candidateId);
   revalidatePath("/awards");
 }
